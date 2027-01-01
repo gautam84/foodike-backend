@@ -47,6 +47,13 @@ class ExposedNotificationRepository : NotificationRepository {
             NotificationPage(items = items, total = total)
         }
 
+    override suspend fun countUnread(userId: String): Long =
+        dbQuery {
+            NotificationsTable.selectAll()
+                .where { (NotificationsTable.userId eq userId) and (NotificationsTable.read eq false) }
+                .count()
+        }
+
     override suspend fun markRead(userId: String, id: String): Notification? =
         dbQuery {
             val rows = NotificationsTable.update(

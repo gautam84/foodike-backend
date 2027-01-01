@@ -69,7 +69,65 @@ class NotificationEventConsumer(
                     body = "Your payment${orderId?.let { " for order #$it" } ?: ""} was received. Your order is confirmed.",
                 )
             }
+
+            "order.status_changed" -> handleOrderStatus(envelope)
+
+            "delivery.status_changed" -> {
+                val userId = envelope.string("userId") ?: return
+                val orderId = envelope.string("orderId") ?: return
+                // PICKED_UP and DELIVERED are already announced through the order's own status.
+                val (title, body) = when (envelope.string("status")) {
+                    "ASSIGNED" -> "Courier assigned" to "A delivery partner is heading to the restaurant for your order."
+                    "ARRIVED" -> "Your courier has arrived" to "Your order is at your door."
+                    else -> return
+                }
+                service.notify(
+                    userId = userId,
+                    type = NotificationType.DELIVERY_STATUS,
+                    channel = NotificationChannel.PUSH,
+                    title = title,
+                    body = body,
+                    data = mapOf("orderId" to orderId),
+                )
+            }
         }
+    }
+
+    private suspend fun handleOrderStatus(envelope: EventEnvelope) {
+        val orderId = envelope.string("orderId") ?: return
+        val status = envelope.string("status") ?: return
+        val data = mapOf("orderId" to orderId, "status" to status)
+
+        // The restaurant learns about an order once it is paid, i.e. ready to cook.
+        val ownerId = envelope.string("restaurantOwnerId")
+        if (status == "CONFIRMED" && envelope.string("source") == "payment" && ownerId != null) {
+            service.notify(
+                userId = ownerId,
+                type = NotificationType.NEW_ORDER,
+                channel = NotificationChannel.PUSH,
+                title = "New order",
+                body = "Order #${orderId.take(8)} is paid and waiting for you.",
+                data = data,
+            )
+        }
+
+        val userId = envelope.string("userId") ?: return
+        val (title, body) = when (status) {
+            "CONFIRMED" -> "Order confirmed" to "The restaurant has your order."
+            "PREPARING" -> "Your food is being prepared" to "The kitchen has started on your order."
+            "OUT_FOR_DELIVERY" -> "Out for delivery" to "Your order is on its way."
+            "DELIVERED" -> "Delivered" to "Enjoy your meal! Tap to rate the restaurant."
+            "CANCELLED" -> "Order cancelled" to "Your order #${orderId.take(8)} was cancelled."
+            else -> return
+        }
+        service.notify(
+            userId = userId,
+            type = NotificationType.ORDER_STATUS,
+            channel = NotificationChannel.PUSH,
+            title = title,
+            body = body,
+            data = data,
+        )
     }
 
     private fun EventEnvelope.string(key: String): String? =

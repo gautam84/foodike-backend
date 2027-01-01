@@ -7,6 +7,7 @@ import com.example.foodike.di.serviceModules
 import com.example.foodike.persistence.DatabaseConfig
 import com.example.foodike.persistence.DatabaseFactory
 import com.example.foodike.persistence.runMigrations
+import com.example.foodike.notification.infrastructure.dispatch.PushConfig
 import com.example.foodike.payment.infrastructure.gateway.RazorpayConfig
 import com.example.foodike.user.domain.service.AuthProperties
 import com.example.foodike.user.infrastructure.auth.GoogleSsoConfig
@@ -97,6 +98,11 @@ private fun Application.installDependencyInjection(database: Database, redisReso
         keyId = configValue("payments.razorpay.keyId"),
         keySecret = configValue("payments.razorpay.keySecret"),
     )
+    val pushConfig = PushConfig(
+        provider = configValue("notifications.push.provider"),
+        fcmCredentialsFile = configValue("notifications.push.fcm.credentialsFile"),
+        fcmProjectId = configValue("notifications.push.fcm.projectId"),
+    )
 
     install(Koin) {
         slf4jLogger()
@@ -110,6 +116,7 @@ private fun Application.installDependencyInjection(database: Database, redisReso
                     single { otpProviderConfig }
                     single { googleSsoConfig }
                     single { razorpayConfig }
+                    single { pushConfig }
                 } + listOfNotNull(
                     redisResources?.let { resources ->
                         module {

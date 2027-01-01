@@ -1,5 +1,6 @@
 package com.example.foodike.plugins
 
+import com.example.foodike.notification.infrastructure.persistence.DeviceTokensTable
 import com.example.foodike.notification.infrastructure.persistence.NotificationsTable
 import com.example.foodike.order.infrastructure.persistence.CartItemsTable
 import com.example.foodike.order.infrastructure.persistence.CartsTable
@@ -37,6 +38,7 @@ val AllTables: List<Table> = listOf(
     OrdersTable,
     OrderItemsTable,
     NotificationsTable,
+    DeviceTokensTable,
     TrackingSessionsTable,
     PaymentsTable,
 )

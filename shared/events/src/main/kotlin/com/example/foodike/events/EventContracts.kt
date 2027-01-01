@@ -76,13 +76,26 @@ object OrderEvents {
         },
     )
 
-    fun orderStatusChanged(orderId: String, userId: String, restaurantId: String, status: String) = EventEnvelope(
+    /**
+     * [source] says what drove the change: `manual` (staff/customer action), `payment` or `delivery`.
+     * [restaurantOwnerId] lets consumers reach the restaurant without querying restaurant-service.
+     */
+    fun orderStatusChanged(
+        orderId: String,
+        userId: String,
+        restaurantId: String,
+        restaurantOwnerId: String?,
+        status: String,
+        source: String,
+    ) = EventEnvelope(
         type = "order.status_changed",
         payload = buildJsonObject {
             put("orderId", orderId)
             put("userId", userId)
             put("restaurantId", restaurantId)
+            restaurantOwnerId?.let { put("restaurantOwnerId", it) }
             put("status", status)
+            put("source", source)
         },
     )
 }

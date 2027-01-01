@@ -19,3 +19,14 @@ object NotificationsTable : Table("notifications") {
 
     override val primaryKey = PrimaryKey(id)
 }
+
+object DeviceTokensTable : Table("device_tokens") {
+    val id = varchar("id", 36)
+    val userId = varchar("user_id", 36).index()
+    val token = varchar("token", 512).uniqueIndex()
+    val platform = varchar("platform", 10)
+    val createdAt = timestamp("created_at")
+    val lastSeenAt = timestamp("last_seen_at")
+
+    override val primaryKey = PrimaryKey(id)
+}

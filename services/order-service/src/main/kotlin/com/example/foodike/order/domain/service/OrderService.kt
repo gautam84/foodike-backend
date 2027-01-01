@@ -147,7 +147,7 @@ class OrderService(
     suspend fun confirmPaid(orderId: String): Order? {
         val order = orderRepository.findById(orderId) ?: return null
         if (order.status != OrderStatus.CREATED) return order
-        return moveTo(order, OrderStatus.CONFIRMED)
+        return moveTo(order, OrderStatus.CONFIRMED, source = "payment")
     }
 
     /** Mirrors courier progress onto the order: pick-up sends it out, hand-over completes it. */
@@ -158,17 +158,19 @@ class OrderService(
             "DELIVERED" -> OrderStatus.DELIVERED.takeIf { order.status == OrderStatus.OUT_FOR_DELIVERY }
             else -> null
         } ?: return order
-        return moveTo(order, target)
+        return moveTo(order, target, source = "delivery")
     }
 
-    private suspend fun moveTo(order: Order, target: OrderStatus): Order {
+    private suspend fun moveTo(order: Order, target: OrderStatus, source: String = "manual"): Order {
         val updated = orderRepository.updateStatus(order.id, target) ?: throw NotFoundException("Order not found")
         eventBus.publish(
             OrderEvents.orderStatusChanged(
                 orderId = updated.id,
                 userId = updated.userId,
                 restaurantId = updated.restaurantId,
+                restaurantOwnerId = restaurantOwnerOf(updated),
                 status = updated.status.name,
+                source = source,
             ),
         )
         return updated

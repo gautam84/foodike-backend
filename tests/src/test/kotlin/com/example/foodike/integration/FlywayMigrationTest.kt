@@ -1,5 +1,6 @@
 package com.example.foodike.integration
 
+import com.example.foodike.notification.infrastructure.persistence.DeviceTokensTable
 import com.example.foodike.persistence.DatabaseConfig
 import com.example.foodike.persistence.DatabaseFactory
 import com.example.foodike.persistence.runMigrations
@@ -15,6 +16,9 @@ import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+
+/** Tables introduced by migrations after V1; keep in step with db/migration. */
+private val TABLES_ADDED_AFTER_BASELINE = listOf(DeviceTokensTable)
 
 class FlywayMigrationTest {
 
@@ -48,7 +52,9 @@ class FlywayMigrationTest {
     fun baselinesExistingSchema() {
         val dataSource = h2DataSource()
         val database = Database.connect(dataSource)
-        transaction(database) { SchemaUtils.create(*AllTables.toTypedArray()) }
+        // A pre-Flyway database holds exactly the V1 tables; later migrations must still apply on top.
+        val preFlywayTables = AllTables - TABLES_ADDED_AFTER_BASELINE.toSet()
+        transaction(database) { SchemaUtils.create(*preFlywayTables.toTypedArray()) }
 
         runMigrations(dataSource)
 

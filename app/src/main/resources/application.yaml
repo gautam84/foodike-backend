@@ -48,3 +48,11 @@ payments:
     mode: "${PAYMENTS_RAZORPAY_MODE:stub}"
     keyId: "${RAZORPAY_KEY_ID:}"
     keySecret: "${RAZORPAY_KEY_SECRET:}"
+
+notifications:
+  push:
+    # "log" prints pushes to the application log; "fcm" sends them through Firebase Cloud Messaging.
+    provider: "${PUSH_PROVIDER:log}"
+    fcm:
+      credentialsFile: "${FIREBASE_CREDENTIALS_FILE:}"
+      projectId: "${FIREBASE_PROJECT_ID:}"
