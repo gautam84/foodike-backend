@@ -6,7 +6,10 @@ import com.example.foodike.user.domain.model.RefreshTokenRecord
 import com.example.foodike.user.domain.model.User
 import com.example.foodike.user.domain.port.RefreshTokenStore
 import com.example.foodike.user.domain.port.UserRepository
+import com.example.foodike.common.model.PageRequest
 import org.jetbrains.exposed.sql.ResultRow
+import org.jetbrains.exposed.sql.SortOrder
+import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
@@ -73,6 +76,19 @@ class ExposedUserRepository : UserRepository {
             }
 
             user
+        }
+
+    override suspend fun list(role: UserRole?, page: PageRequest): Pair<List<User>, Long> =
+        dbQuery {
+            val query = UsersTable.selectAll()
+            if (role != null) query.andWhere { UsersTable.role eq role.name }
+            val total = query.count()
+            val items = query
+                .orderBy(UsersTable.createdAt to SortOrder.DESC, UsersTable.id to SortOrder.ASC)
+                .limit(page.size)
+                .offset(((page.page - 1) * page.size).toLong())
+                .map { it.toUser() }
+            items to total
         }
 }
 

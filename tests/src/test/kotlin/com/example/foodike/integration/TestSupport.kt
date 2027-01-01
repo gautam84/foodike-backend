@@ -4,6 +4,13 @@ import com.example.foodike.auth.JwtConfig
 import com.example.foodike.auth.JwtService
 import com.example.foodike.auth.UserPrincipal
 import com.example.foodike.auth.UserRole
+import com.example.foodike.user.infrastructure.auth.ConsoleOtpProvider
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.server.config.MapApplicationConfig
 import io.ktor.server.config.mergeWith
 import io.ktor.server.config.yaml.YamlConfig
@@ -41,3 +48,19 @@ fun uniqueId(prefix: String): String = "$prefix-${Random.nextLong(Long.MAX_VALUE
 
 /** Response body with all whitespace removed, so assertions ignore pretty-printing. */
 fun compact(body: String): String = body.replace(Regex("\\s+"), "")
+
+/** Logs a phone in through the real OTP flow and returns the verify-otp response body. */
+suspend fun io.ktor.server.testing.ApplicationTestBuilder.loginWithOtp(phone: String): String {
+    val send = client.post("/api/v1/auth/send-otp") {
+        contentType(ContentType.Application.Json)
+        setBody("""{"phone":"$phone"}""")
+    }
+    check(send.status == HttpStatusCode.OK) { "send-otp failed: ${send.bodyAsText()}" }
+    val otp = checkNotNull(ConsoleOtpProvider.peekLatestOtp(phone)) { "No OTP captured for $phone" }
+    val verify = client.post("/api/v1/auth/verify-otp") {
+        contentType(ContentType.Application.Json)
+        setBody("""{"phone":"$phone","otp":"$otp"}""")
+    }
+    check(verify.status == HttpStatusCode.OK) { "verify-otp failed: ${verify.bodyAsText()}" }
+    return verify.bodyAsText()
+}

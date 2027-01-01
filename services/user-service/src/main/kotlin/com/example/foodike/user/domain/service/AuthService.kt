@@ -2,6 +2,7 @@ package com.example.foodike.user.domain.service
 
 import at.favre.lib.crypto.bcrypt.BCrypt
 import com.example.foodike.auth.JwtService
+import com.example.foodike.auth.UserRole
 import com.example.foodike.auth.TokenType
 import com.example.foodike.auth.UserPrincipal
 import com.example.foodike.common.exception.ForbiddenException
@@ -36,6 +37,8 @@ data class AuthProperties(
     val maxOtpVerifyFailures: Int = 5,
     val otpVerifyWindow: Duration = Duration.ofMinutes(15),
     val otpBlockDuration: Duration = Duration.ofMinutes(15),
+    /** E.164 phones that are granted ADMIN whenever they sign in (bootstrap for the first admin). */
+    val adminPhones: Set<String> = emptySet(),
 )
 
 class AuthService(
@@ -102,13 +105,19 @@ class AuthService(
         otpRateLimitStore.clearVerifyFailures(normalizedPhone)
 
         val existingUser = userRepository.findByPhone(normalizedPhone)
-        val user =
+        val signedIn =
             existingUser ?: userRepository.save(
                 User(
                     id = UUID.randomUUID().toString(),
                     phone = normalizedPhone,
                 ),
             )
+        val user =
+            if (normalizedPhone in properties.adminPhones && signedIn.role != UserRole.ADMIN) {
+                userRepository.save(signedIn.copy(role = UserRole.ADMIN))
+            } else {
+                signedIn
+            }
 
         return issueTokens(user = user, isNewUser = existingUser == null)
     }

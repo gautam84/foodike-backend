@@ -10,6 +10,7 @@ import com.example.foodike.user.domain.port.SsoIdTokenVerifier
 import com.example.foodike.user.domain.port.SsoIdentityRepository
 import com.example.foodike.user.domain.port.UserRepository
 import com.example.foodike.user.domain.service.AddressService
+import com.example.foodike.user.domain.service.AdminService
 import com.example.foodike.user.domain.service.AuthProperties
 import com.example.foodike.user.domain.service.AuthService
 import com.example.foodike.user.domain.service.SsoVerifierRegistry
@@ -87,6 +88,7 @@ val userModule: Module = module {
     }
     single { UserProfileService(userRepository = get(), ssoIdentityRepository = get()) }
     single { AddressService(addressRepository = get()) }
+    single { AdminService(userRepository = get()) }
     single {
         AuthService(
             jwtService = get(),

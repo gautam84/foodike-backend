@@ -1,5 +1,7 @@
 package com.example.foodike.user.infrastructure.auth
 
+import com.example.foodike.auth.UserRole
+import com.example.foodike.common.model.PageRequest
 import com.example.foodike.user.domain.model.OtpChallenge
 import com.example.foodike.user.domain.model.OtpRateLimitState
 import com.example.foodike.user.domain.model.RefreshTokenRecord
@@ -32,6 +34,12 @@ class InMemoryUserRepository : UserRepository {
             val persisted = if (user.id.isBlank()) user.copy(id = UUID.randomUUID().toString()) else user
             users[persisted.id] = persisted
             persisted
+        }
+
+    override suspend fun list(role: UserRole?, page: PageRequest): Pair<List<User>, Long> =
+        mutex.withLock {
+            val matching = users.values.filter { role == null || it.role == role }
+            matching.drop((page.page - 1) * page.size).take(page.size) to matching.size.toLong()
         }
 }
 

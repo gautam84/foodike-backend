@@ -23,6 +23,8 @@ jwt:
   refreshExpiryMillis: "${JWT_REFRESH_EXPIRY_MILLIS:2592000000}"
 
 auth:
+  # Comma-separated E.164 phone numbers granted ADMIN on sign-in, e.g. "+919876543210".
+  adminPhones: "${ADMIN_PHONES:}"
   otp:
     provider: "${OTP_PROVIDER:console}"
     length: "${AUTH_OTP_LENGTH:6}"

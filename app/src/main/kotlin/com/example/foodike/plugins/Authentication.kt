@@ -80,6 +80,7 @@ private fun Application.installDependencyInjection(database: Database, redisReso
         maxOtpVerifyFailures = configValue("auth.otp.verifyFailureLimit").toInt(),
         otpVerifyWindow = Duration.ofSeconds(configValue("auth.otp.verifyWindowSeconds").toLong()),
         otpBlockDuration = Duration.ofSeconds(configValue("auth.otp.blockDurationSeconds").toLong()),
+        adminPhones = configValue("auth.adminPhones").split(',').map { it.trim().replace(" ", "") }.filter { it.isNotEmpty() }.toSet(),
     )
     val otpProviderConfig = OtpProviderConfig(
         provider = configValue("auth.otp.provider"),
