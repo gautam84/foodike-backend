@@ -11,6 +11,8 @@ dependencies {
     testImplementation(project(":shared:auth"))
     testImplementation(project(":shared:persistence"))
     testImplementation(libs.testcontainers.postgresql)
+    testImplementation(project(":shared:storage"))
+    testImplementation(libs.minio)
     testRuntimeOnly(libs.postgresql)
     testRuntimeOnly(libs.h2)
     testImplementation(project(":services:user-service"))

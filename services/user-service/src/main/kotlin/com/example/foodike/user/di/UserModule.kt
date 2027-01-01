@@ -86,7 +86,7 @@ val userModule: Module = module {
             ),
         )
     }
-    single { UserProfileService(userRepository = get(), ssoIdentityRepository = get()) }
+    single { UserProfileService(userRepository = get(), ssoIdentityRepository = get(), imageUploader = getOrNull()) }
     single { AddressService(addressRepository = get()) }
     single { AdminService(userRepository = get()) }
     single {

@@ -34,6 +34,7 @@ import com.example.foodike.restaurant.domain.service.SubmitReviewInput
 import com.example.foodike.restaurant.domain.service.UpdateCategoryInput
 import com.example.foodike.restaurant.domain.service.UpdateItemInput
 import com.example.foodike.restaurant.domain.service.UpdateRestaurantInput
+import com.example.foodike.storage.receiveImageBytes
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.authenticate
@@ -103,6 +104,14 @@ fun Route.registerRestaurantRoutes() {
                 val id = call.parameters["id"] ?: throw ValidationException("Restaurant id required")
                 restaurantService.delete(actor, id)
                 call.respond(HttpStatusCode.NoContent)
+            }
+
+            // multipart/form-data with the image in a "file" field (JPEG, PNG or WebP).
+            post("/{id}/image") {
+                val actor = call.actor()
+                val id = call.parameters["id"] ?: throw ValidationException("Restaurant id required")
+                val updated = restaurantService.replaceImage(actor, id) { maxBytes -> call.receiveImageBytes(maxBytes) }
+                call.respond(RestaurantResponse.from(updated))
             }
 
             put("/{id}/hours") {
@@ -188,6 +197,13 @@ fun Route.registerRestaurantRoutes() {
         }
 
         route("/items/{itemId}") {
+            post("/image") {
+                val actor = call.actor()
+                val itemId = call.parameters["itemId"] ?: throw ValidationException("Item id required")
+                val updated = menuService.replaceItemImage(actor, itemId) { maxBytes -> call.receiveImageBytes(maxBytes) }
+                call.respond(MenuItemResponse.from(updated))
+            }
+
             patch {
                 val actor = call.actor()
                 val itemId = call.parameters["itemId"] ?: throw ValidationException("Item id required")

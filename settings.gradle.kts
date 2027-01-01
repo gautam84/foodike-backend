@@ -11,6 +11,7 @@ include(
     ":shared:events",
     ":shared:auth",
     ":shared:persistence",
+    ":shared:storage",
     ":services:user-service",
     ":services:restaurant-service",
     ":services:order-service",

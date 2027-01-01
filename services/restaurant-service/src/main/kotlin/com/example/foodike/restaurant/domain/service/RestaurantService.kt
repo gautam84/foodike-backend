@@ -8,6 +8,7 @@ import com.example.foodike.restaurant.domain.model.RestaurantHour
 import com.example.foodike.restaurant.domain.port.RestaurantFilter
 import com.example.foodike.restaurant.domain.port.RestaurantPage
 import com.example.foodike.restaurant.domain.port.RestaurantRepository
+import com.example.foodike.storage.ImageUploader
 import java.time.Clock
 import java.time.Instant
 import java.util.UUID
@@ -58,8 +59,21 @@ data class HourInput(
 
 class RestaurantService(
     private val restaurantRepository: RestaurantRepository,
+    private val imageUploader: ImageUploader? = null,
     private val clock: Clock = Clock.systemUTC(),
 ) {
+    /**
+     * Replaces the restaurant's cover image. Authorization runs before [readImage] is invoked, so a
+     * caller who may not manage the restaurant never gets their upload read or stored.
+     */
+    suspend fun replaceImage(actor: Actor, id: String, readImage: suspend (maxBytes: Long) -> ByteArray): Restaurant {
+        val uploader = imageUploader ?: throw IllegalStateException("Image storage is not configured")
+        val current = get(id)
+        actor.requireCanManage(current)
+        val url = uploader.replace("restaurants/$id", readImage(uploader.maxBytes), current.imageUrl)
+        return restaurantRepository.update(current.copy(imageUrl = url, updatedAt = Instant.now(clock)))
+    }
+
     suspend fun search(filter: RestaurantFilter, page: PageRequest): RestaurantPage =
         restaurantRepository.search(filter, normalizePage(page))
 

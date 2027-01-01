@@ -7,6 +7,10 @@ import com.example.foodike.di.serviceModules
 import com.example.foodike.persistence.DatabaseConfig
 import com.example.foodike.persistence.DatabaseFactory
 import com.example.foodike.persistence.runMigrations
+import com.example.foodike.storage.ImageUploader
+import com.example.foodike.storage.ObjectStorage
+import com.example.foodike.storage.StorageConfig
+import com.example.foodike.storage.createObjectStorage
 import com.example.foodike.notification.infrastructure.dispatch.PushConfig
 import com.example.foodike.payment.infrastructure.gateway.RazorpayConfig
 import com.example.foodike.user.domain.service.AuthProperties
@@ -104,6 +108,8 @@ private fun Application.installDependencyInjection(database: Database, redisReso
         fcmProjectId = configValue("notifications.push.fcm.projectId"),
     )
 
+    val storageConfig = storageConfig()
+
     install(Koin) {
         slf4jLogger()
         modules(
@@ -117,6 +123,9 @@ private fun Application.installDependencyInjection(database: Database, redisReso
                     single { googleSsoConfig }
                     single { razorpayConfig }
                     single { pushConfig }
+                    single { storageConfig }
+                    single<ObjectStorage> { createObjectStorage(storageConfig) }
+                    single { ImageUploader(storage = get(), maxBytes = storageConfig.maxUploadBytes) }
                 } + listOfNotNull(
                     redisResources?.let { resources ->
                         module {
@@ -135,6 +144,18 @@ private fun Application.registerShutdownHooks(redisResources: RedisResources?) {
         redisResources?.client?.shutdown()
     }
 }
+
+internal fun Application.storageConfig(): StorageConfig = StorageConfig(
+    provider = configValue("storage.provider"),
+    localDir = configValue("storage.local.dir"),
+    publicBaseUrl = configValue("storage.publicBaseUrl"),
+    maxUploadBytes = configValue("storage.maxUploadBytes").toLong(),
+    s3Endpoint = configValue("storage.s3.endpoint"),
+    s3Region = configValue("storage.s3.region"),
+    s3Bucket = configValue("storage.s3.bucket"),
+    s3AccessKey = configValue("storage.s3.accessKey"),
+    s3SecretKey = configValue("storage.s3.secretKey"),
+)
 
 private fun Application.configValue(path: String): String =
     environment.config.property(path).getString()

@@ -13,6 +13,9 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.get
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
+import io.ktor.server.http.content.staticFiles
+import io.ktor.server.routing.application
+import java.io.File
 
 fun Application.configureRouting() {
     routing {
@@ -23,6 +26,12 @@ fun Application.configureRouting() {
         }
 
         healthRoutes()
+
+        // Local image storage is served straight from disk; S3 objects are served by the bucket.
+        val storage = application.storageConfig()
+        if (storage.provider.equals("local", ignoreCase = true)) {
+            staticFiles("/media", File(storage.localDir))
+        }
 
         route("/api/v1") {
             registerUserRoutes()

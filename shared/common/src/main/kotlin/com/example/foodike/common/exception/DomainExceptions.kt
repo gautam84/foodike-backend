@@ -17,3 +17,5 @@ class ConflictException(message: String) : DomainException("CONFLICT", message)
 class UnauthorizedException(message: String = "Unauthorized") : DomainException("UNAUTHORIZED", message)
 
 class ForbiddenException(message: String = "Forbidden") : DomainException("FORBIDDEN", message)
+
+class PayloadTooLargeException(message: String) : DomainException("PAYLOAD_TOO_LARGE", message)

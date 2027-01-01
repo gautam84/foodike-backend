@@ -35,6 +35,7 @@ dependencies {
     implementation(project(":shared:events"))
     implementation(project(":shared:auth"))
     implementation(project(":shared:persistence"))
+    implementation(project(":shared:storage"))
     implementation(project(":services:user-service"))
     implementation(project(":services:restaurant-service"))
     implementation(project(":services:order-service"))

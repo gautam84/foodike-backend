@@ -4,6 +4,7 @@ import com.example.foodike.common.exception.ConflictException
 import com.example.foodike.common.exception.DomainException
 import com.example.foodike.common.exception.ForbiddenException
 import com.example.foodike.common.exception.NotFoundException
+import com.example.foodike.common.exception.PayloadTooLargeException
 import com.example.foodike.common.exception.UnauthorizedException
 import com.example.foodike.common.exception.ValidationException
 import com.example.foodike.common.model.ErrorResponse
@@ -29,7 +30,7 @@ fun Application.configureStatusPages() {
                 is ConflictException -> HttpStatusCode.Conflict
                 is UnauthorizedException -> HttpStatusCode.Unauthorized
                 is ForbiddenException -> HttpStatusCode.Forbidden
-                else -> HttpStatusCode.InternalServerError
+                is PayloadTooLargeException -> HttpStatusCode.PayloadTooLarge
             }
 
             val details = if (cause is ValidationException) cause.validationErrors else emptyMap()

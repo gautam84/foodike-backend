@@ -56,3 +56,18 @@ notifications:
     fcm:
       credentialsFile: "${FIREBASE_CREDENTIALS_FILE:}"
       projectId: "${FIREBASE_PROJECT_ID:}"
+
+storage:
+  # "local" keeps uploads on this server and serves them at /media; "s3" uses any S3-compatible bucket.
+  provider: "${STORAGE_PROVIDER:local}"
+  # Public URL prefix of stored objects. For local storage it must end in /media.
+  publicBaseUrl: "${STORAGE_PUBLIC_BASE_URL:http://localhost:8080/media}"
+  maxUploadBytes: "${STORAGE_MAX_UPLOAD_BYTES:5242880}"
+  local:
+    dir: "${STORAGE_LOCAL_DIR:./uploads}"
+  s3:
+    endpoint: "${S3_ENDPOINT:}"
+    region: "${S3_REGION:}"
+    bucket: "${S3_BUCKET:}"
+    accessKey: "${S3_ACCESS_KEY:}"
+    secretKey: "${S3_SECRET_KEY:}"
