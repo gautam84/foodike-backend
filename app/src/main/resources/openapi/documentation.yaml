@@ -1,17 +1,46 @@
 openapi: 3.0.3
 info:
-  title: Foodike Auth API
-  version: 0.1.0
-  description: |
-    Authentication endpoints currently implemented in the Foodike backend.
+  title: Foodike API
+  version: 1.0.0
+  description: 'Food delivery backend: auth, profiles, restaurants and menus, cart and orders, payments, live delivery tracking,
+    notifications and admin.
+
+
+    **Auth:** send `Authorization: Bearer <accessToken>` (from verify-otp, SSO or refresh). Access tokens last 15 minutes;
+    refresh with `/api/v1/auth/refresh`. A changed role takes effect on the next refresh.
+
+
+    **Money** is in the smallest currency unit (paise for INR). **Errors** use `ErrorResponse`. **Rate limits:** a client
+    gets 300 request tokens per minute; an OTP send costs 20. Over the limit → 429.
+
+
+    **Roles:** CUSTOMER (default), RESTAURANT_OWNER, DELIVERY, ADMIN. Admins are bootstrapped with `ADMIN_PHONES` and promote
+    others via `/api/v1/admin/users/{id}/role`.'
 servers:
-  - url: http://localhost:8080
+- url: https://foodike.gautamhz.com
+  description: Production
+- url: http://localhost:8080
+  description: Local
+tags:
+- name: Auth
+- name: Users
+- name: Restaurants
+- name: Menu
+- name: Reviews
+- name: Cart
+- name: Orders
+- name: Payments
+- name: Tracking
+- name: Notifications
+- name: Admin
+- name: Ops
 paths:
   /api/v1/auth/health:
     get:
       summary: Auth service health
       operationId: getAuthHealth
-      tags: [Auth]
+      tags:
+      - Auth
       responses:
         '200':
           description: Auth service status
@@ -23,7 +52,8 @@ paths:
     post:
       summary: Send OTP to phone
       operationId: sendOtp
-      tags: [Auth]
+      tags:
+      - Auth
       requestBody:
         required: true
         content:
@@ -45,7 +75,8 @@ paths:
     post:
       summary: Verify OTP and issue tokens
       operationId: verifyOtp
-      tags: [Auth]
+      tags:
+      - Auth
       requestBody:
         required: true
         content:
@@ -68,17 +99,21 @@ paths:
   /api/v1/auth/sso/{provider}:
     post:
       summary: Sign in with an SSO ID token
-      description: |
-        Generic SSO endpoint. Currently supports `google`. Apple (`apple`) is reserved for future use.
+      description: 'Generic SSO endpoint. Currently supports `google`. Apple (`apple`) is reserved for future use.
+
+        '
       operationId: ssoAuth
-      tags: [Auth]
+      tags:
+      - Auth
       parameters:
-        - in: path
-          name: provider
-          required: true
-          schema:
-            type: string
-            enum: [google, apple]
+      - in: path
+        name: provider
+        required: true
+        schema:
+          type: string
+          enum:
+          - google
+          - apple
       requestBody:
         required: true
         content:
@@ -101,7 +136,8 @@ paths:
       summary: Sign in with Google ID token (alias for /auth/sso/google)
       operationId: googleAuth
       deprecated: true
-      tags: [Auth]
+      tags:
+      - Auth
       requestBody:
         required: true
         content:
@@ -123,7 +159,8 @@ paths:
     post:
       summary: Rotate refresh token
       operationId: refreshToken
-      tags: [Auth]
+      tags:
+      - Auth
       requestBody:
         required: true
         content:
@@ -143,9 +180,10 @@ paths:
     post:
       summary: Logout current session
       operationId: logout
-      tags: [Auth]
+      tags:
+      - Auth
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -165,9 +203,10 @@ paths:
     get:
       summary: Get current authenticated user
       operationId: getMe
-      tags: [Auth]
+      tags:
+      - Auth
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Current authenticated user
@@ -181,9 +220,10 @@ paths:
     get:
       summary: Get profile of current user
       operationId: getProfile
-      tags: [Users]
+      tags:
+      - Users
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: Authenticated user profile
@@ -195,12 +235,14 @@ paths:
           description: Invalid bearer token
     patch:
       summary: Update profile fields (name, email, avatarUrl)
-      description: |
-        Pass only the fields you want to change. Empty string clears a field; null/omitted leaves it unchanged.
+      description: 'Pass only the fields you want to change. Empty string clears a field; null/omitted leaves it unchanged.
+
+        '
       operationId: updateProfile
-      tags: [Users]
+      tags:
+      - Users
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -224,9 +266,10 @@ paths:
     get:
       summary: List addresses for current user
       operationId: listAddresses
-      tags: [Addresses]
+      tags:
+      - Addresses
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       responses:
         '200':
           description: All addresses; default first
@@ -239,9 +282,10 @@ paths:
     post:
       summary: Create an address
       operationId: createAddress
-      tags: [Addresses]
+      tags:
+      - Addresses
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -263,15 +307,16 @@ paths:
     get:
       summary: Fetch a single address
       operationId: getAddress
-      tags: [Addresses]
+      tags:
+      - Addresses
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Address
@@ -284,15 +329,16 @@ paths:
     patch:
       summary: Update an address
       operationId: updateAddress
-      tags: [Addresses]
+      tags:
+      - Addresses
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
       requestBody:
         required: true
         content:
@@ -313,15 +359,16 @@ paths:
     delete:
       summary: Delete an address
       operationId: deleteAddress
-      tags: [Addresses]
+      tags:
+      - Addresses
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
       responses:
         '204':
           description: Deleted. If this was the default, no address remains default.
@@ -331,15 +378,16 @@ paths:
     post:
       summary: Mark an address as the default
       operationId: setDefaultAddress
-      tags: [Addresses]
+      tags:
+      - Addresses
       security:
-        - bearerAuth: []
+      - bearerAuth: []
       parameters:
-        - in: path
-          name: id
-          required: true
-          schema:
-            type: string
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
       responses:
         '200':
           description: Address with isDefault=true; all other addresses for the user unset.
@@ -349,6 +397,1333 @@ paths:
                 $ref: '#/components/schemas/AddressResponse'
         '404':
           description: Address not found
+  /health:
+    get:
+      summary: Liveness probe
+      tags:
+      - Ops
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppHealth'
+      operationId: health
+  /ready:
+    get:
+      summary: 'Readiness: database and Redis status'
+      tags:
+      - Ops
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+        '503':
+          description: Not ready
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+      operationId: ready
+  /api/v1/users/me/avatar:
+    post:
+      summary: Upload profile photo
+      tags:
+      - Users
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfileResponse'
+        '413': &id010
+          description: Image too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '400': &id001
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401': &id002
+          description: Missing or invalid token
+        '403': &id003
+          description: Not allowed for this caller
+        '404': &id004
+          description: Not found
+      operationId: uploadAvatar
+      security: &id005
+      - bearerAuth: []
+      requestBody: &id011
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImageUpload'
+  /api/v1/admin/users:
+    get:
+      summary: List users (admin)
+      tags:
+      - Admin
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserPage'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: adminListUsers
+      security: *id005
+      parameters:
+      - name: role
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/Role'
+      - &id008
+        name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 1
+      - &id009
+        name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 20
+          maximum: 100
+  /api/v1/admin/users/{id}/role:
+    patch:
+      summary: Change a user's role (admin)
+      tags:
+      - Admin
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '409':
+          description: Admins cannot demote themselves
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: adminChangeRole
+      description: The user gets the new role on their next login or token refresh.
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeRoleRequest'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: &id006
+          type: string
+  /api/v1/restaurants:
+    get:
+      summary: Search restaurants
+      tags:
+      - Restaurants
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantPage'
+        '401':
+          description: enabled=false|all without a token
+        '403':
+          description: enabled=false|all by a non-admin
+      operationId: searchRestaurants
+      description: With `lat` and `lng`, results are limited to `radiusKm` (default 10, max 50), ordered nearest first, and
+        each includes `distanceKm`. Otherwise they are ordered by rating.
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema: *id006
+        description: Name contains
+      - name: cuisine
+        in: query
+        required: false
+        schema: *id006
+      - name: city
+        in: query
+        required: false
+        schema: *id006
+      - name: lat
+        in: query
+        required: false
+        schema: &id007
+          type: number
+          format: double
+      - name: lng
+        in: query
+        required: false
+        schema: *id007
+      - name: radiusKm
+        in: query
+        required: false
+        schema: *id007
+      - name: enabled
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - 'true'
+          - 'false'
+          - all
+          default: 'true'
+        description: '`true` = live catalog (public). `false` (disabled only) and `all` require an ADMIN bearer token.'
+      - *id008
+      - *id009
+      security:
+      - {}
+      - bearerAuth: []
+    post:
+      summary: Create restaurant (owner/admin)
+      tags:
+      - Restaurants
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: createRestaurant
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRestaurantRequest'
+  /api/v1/search:
+    get:
+      summary: Search restaurants (alias of GET /restaurants)
+      tags:
+      - Restaurants
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantPage'
+      operationId: searchAlias
+  /api/v1/restaurants/{id}:
+    get:
+      summary: Restaurant with hours and full menu
+      tags:
+      - Restaurants
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantDetailResponse'
+      operationId: getRestaurant
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+    patch:
+      summary: Update restaurant (its owner/admin)
+      tags:
+      - Restaurants
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: updateRestaurant
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRestaurantRequest'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+    delete:
+      summary: Delete restaurant (its owner/admin)
+      tags:
+      - Restaurants
+      responses:
+        '204':
+          description: Deleted
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: deleteRestaurant
+      security: *id005
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/restaurants/{id}/image:
+    post:
+      summary: Upload cover image (its owner/admin)
+      tags:
+      - Restaurants
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantResponse'
+        '413': *id010
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: uploadRestaurantImage
+      security: *id005
+      requestBody: *id011
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/restaurants/{id}/hours:
+    put:
+      summary: Replace opening hours (its owner/admin)
+      tags:
+      - Restaurants
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HoursResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: setHours
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetHoursRequest'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/restaurants/{id}/categories:
+    post:
+      summary: Add menu category (its owner/admin)
+      tags:
+      - Menu
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuCategoryResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: createCategory
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/categories/{categoryId}:
+    patch:
+      summary: Update menu category
+      tags:
+      - Menu
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuCategoryResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: updateCategory
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      parameters:
+      - name: categoryId
+        in: path
+        required: true
+        schema: *id006
+    delete:
+      summary: Delete menu category and its items
+      tags:
+      - Menu
+      responses:
+        '204':
+          description: Deleted
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: deleteCategory
+      security: *id005
+      parameters:
+      - name: categoryId
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/categories/{categoryId}/items:
+    post:
+      summary: Add menu item
+      tags:
+      - Menu
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItemResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: createItem
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateItemRequest'
+      parameters:
+      - name: categoryId
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/items/{itemId}:
+    patch:
+      summary: Update menu item
+      tags:
+      - Menu
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItemResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: updateItem
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateItemRequest'
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema: *id006
+    delete:
+      summary: Delete menu item
+      tags:
+      - Menu
+      responses:
+        '204':
+          description: Deleted
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: deleteItem
+      security: *id005
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/items/{itemId}/image:
+    post:
+      summary: Upload menu item photo
+      tags:
+      - Menu
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MenuItemResponse'
+        '413': *id010
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: uploadItemImage
+      security: *id005
+      requestBody: *id011
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/restaurants/{id}/reviews:
+    get:
+      summary: List reviews
+      tags:
+      - Reviews
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewListResponse'
+      operationId: listReviews
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+    post:
+      summary: Create or update my review
+      tags:
+      - Reviews
+      responses:
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+        '200':
+          description: Saved (one review per customer; resubmitting updates it)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewResponse'
+      operationId: submitReview
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitReviewRequest'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+    delete:
+      summary: Delete my review
+      tags:
+      - Reviews
+      responses:
+        '204':
+          description: Deleted
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: deleteReview
+      security: *id005
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/restaurants/{restaurantId}/orders:
+    get:
+      summary: Restaurant order queue (its owner/admin)
+      tags:
+      - Orders
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: restaurantOrders
+      security: *id005
+      parameters:
+      - name: restaurantId
+        in: path
+        required: true
+        schema: *id006
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/OrderStatus'
+      - *id008
+      - *id009
+  /api/v1/cart:
+    get:
+      summary: My cart
+      tags:
+      - Cart
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: getCart
+      security: *id005
+    delete:
+      summary: Empty my cart
+      tags:
+      - Cart
+      operationId: clearCart
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '401':
+          description: Missing or invalid token
+  /api/v1/cart/items:
+    post:
+      summary: Add item to cart
+      tags:
+      - Cart
+      responses:
+        '201':
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: addCartItem
+      description: A cart holds items from one restaurant. Adding an item from a different restaurant replaces the cart.
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddCartItemRequest'
+  /api/v1/cart/items/{itemId}:
+    patch:
+      summary: Change quantity
+      tags:
+      - Cart
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: updateCartItem
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCartItemRequest'
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema: *id006
+        description: Cart item id
+    delete:
+      summary: Remove from cart
+      tags:
+      - Cart
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: removeCartItem
+      security: *id005
+      parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema: *id006
+        description: Cart item id
+  /api/v1/orders:
+    get:
+      summary: My orders
+      tags:
+      - Orders
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: listOrders
+      security: *id005
+      parameters: &id012
+      - *id008
+      - *id009
+    post:
+      summary: Check out the cart
+      tags:
+      - Orders
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '409':
+          description: Cart empty or item unavailable
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: checkout
+      description: Creates a CREATED order and empties the cart. Pay for it with `POST /payments`. A verified payment moves
+        it to CONFIRMED.
+      security: *id005
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+  /api/v1/orders/{id}:
+    get:
+      summary: Order details
+      tags:
+      - Orders
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: getOrder
+      security: *id005
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/orders/{id}/cancel:
+    post:
+      summary: Cancel my order (CREATED or CONFIRMED)
+      tags:
+      - Orders
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '409':
+          description: Too late to cancel
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: cancelOrder
+      security: *id005
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/orders/{id}/status:
+    patch:
+      summary: Advance order status
+      tags:
+      - Orders
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: updateOrderStatus
+      description: CREATED→CONFIRMED→PREPARING→OUT_FOR_DELIVERY→DELIVERED (CANCELLED from CREATED/CONFIRMED). The restaurant's
+        owner may make any step and couriers only →DELIVERED. Courier pick-up and hand-over also move the order automatically.
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrderStatusRequest'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/payments:
+    get:
+      summary: My payments
+      tags:
+      - Payments
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentPage'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: listPayments
+      security: *id005
+      parameters: *id012
+    post:
+      summary: Start payment for an order
+      tags:
+      - Payments
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResponse'
+        '409':
+          description: Order already paid
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: initiatePayment
+      description: Creates a Razorpay order. Open Razorpay Checkout with `gatewayOrderId`, then send its result to `/verify`.
+        In stub mode, verify with signature `valid`.
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InitiatePaymentRequest'
+  /api/v1/payments/{id}:
+    get:
+      summary: Payment details (payer/admin)
+      tags:
+      - Payments
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: getPayment
+      security: *id005
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/payments/{id}/verify:
+    post:
+      summary: Verify Checkout result
+      tags:
+      - Payments
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: verifyPayment
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyPaymentRequest'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/payments/{id}/refund:
+    post:
+      summary: Refund a verified payment (admin)
+      tags:
+      - Payments
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: refundPayment
+      security: *id005
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/track/available:
+    get:
+      summary: Open deliveries a courier can claim (courier/admin)
+      tags:
+      - Tracking
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrackingSessionResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: availableDeliveries
+      security: *id005
+  /api/v1/track/mine:
+    get:
+      summary: My active deliveries (courier)
+      tags:
+      - Tracking
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrackingSessionResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: myDeliveries
+      security: *id005
+  /api/v1/track/{orderId}:
+    get:
+      summary: Delivery status and last location
+      tags:
+      - Tracking
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackingSessionResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: getTracking
+      security: *id005
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/track/{orderId}/courier:
+    post:
+      summary: Assign a courier
+      tags:
+      - Tracking
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackingSessionResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: assignCourier
+      description: The restaurant's owner or an admin may assign anyone. A courier may only claim the delivery for themselves.
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignCourierRequest'
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/track/{orderId}/location:
+    post:
+      summary: Report courier location (assigned courier)
+      tags:
+      - Tracking
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackingSessionResponse'
+        '409':
+          description: Delivery not active
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: reportLocation
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Location'
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/track/{orderId}/status:
+    patch:
+      summary: Advance delivery status
+      tags:
+      - Tracking
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackingSessionResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: advanceDelivery
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdvanceDeliveryRequest'
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/track/{orderId}/live:
+    get:
+      summary: Live tracking WebSocket
+      tags:
+      - Tracking
+      responses:
+        '101':
+          description: Switching protocols; the server sends a JSON frame {orderId, status, location, timestamp} on every
+            update, starting with the current snapshot
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: liveTracking
+      description: Connect with `wss://…/api/v1/track/{orderId}/live` and the bearer token in the Authorization header.
+      security: *id005
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/notifications:
+    get:
+      summary: My notifications (newest first)
+      tags:
+      - Notifications
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: listNotifications
+      security: *id005
+      parameters: *id012
+  /api/v1/notifications/unread-count:
+    get:
+      summary: Unread count for badges
+      tags:
+      - Notifications
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCount'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: unreadCount
+      security: *id005
+  /api/v1/notifications/{id}:
+    get:
+      summary: Notification
+      tags:
+      - Notifications
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: getNotification
+      security: *id005
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/notifications/{id}/read:
+    post:
+      summary: Mark as read
+      tags:
+      - Notifications
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationResponse'
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: markRead
+      security: *id005
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/notifications/devices:
+    post:
+      summary: Register this device for push
+      tags:
+      - Notifications
+      responses:
+        '204':
+          description: Registered
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: registerDevice
+      description: Call after sign-in, on every app start and whenever the FCM token changes.
+      security: *id005
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterDeviceRequest'
+  /api/v1/notifications/devices/{token}:
+    delete:
+      summary: Unregister device (on sign-out)
+      tags:
+      - Notifications
+      responses:
+        '204':
+          description: Removed
+        '400': *id001
+        '401': *id002
+        '403': *id003
+        '404': *id004
+      operationId: removeDevice
+      security: *id005
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema: *id006
+  /api/v1/admin/orders:
+    get:
+      summary: All orders across restaurants (admin)
+      tags:
+      - Admin
+      operationId: adminListOrders
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/OrderStatus'
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 1
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 20
+          maximum: 100
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+        '400':
+          description: Unknown status
+        '401':
+          description: Missing or invalid token
+        '403':
+          description: Not an admin
 components:
   securitySchemes:
     bearerAuth:
@@ -365,55 +1740,65 @@ components:
         status:
           type: string
           example: ready
-      required: [service, status]
+      required:
+      - service
+      - status
     MessageResponse:
       type: object
       properties:
         message:
           type: string
           example: OTP sent
-      required: [message]
+      required:
+      - message
     SendOtpRequest:
       type: object
       properties:
         phone:
           type: string
-          example: "+919999999999"
-      required: [phone]
+          example: '+919999999999'
+      required:
+      - phone
     VerifyOtpRequest:
       type: object
       properties:
         phone:
           type: string
-          example: "+919999999999"
+          example: '+919999999999'
         otp:
           type: string
-          example: "123456"
-      required: [phone, otp]
+          example: '123456'
+      required:
+      - phone
+      - otp
     GoogleAuthRequest:
       type: object
       properties:
         idToken:
           type: string
-      required: [idToken]
+      required:
+      - idToken
     SsoAuthRequest:
       type: object
       properties:
         idToken:
           type: string
-      required: [idToken]
+      required:
+      - idToken
     RefreshTokenRequest:
       type: object
       properties:
         refreshToken:
           type: string
-      required: [refreshToken]
+      required:
+      - refreshToken
     LogoutRequest:
       type: object
       properties:
         refreshToken:
           type: string
-      required: [refreshToken]
+      required:
+      - refreshToken
     RefreshTokenResponse:
       type: object
       properties:
@@ -421,7 +1806,9 @@ components:
           type: string
         refreshToken:
           type: string
-      required: [accessToken, refreshToken]
+      required:
+      - accessToken
+      - refreshToken
     AuthResponse:
       type: object
       properties:
@@ -433,7 +1820,11 @@ components:
           $ref: '#/components/schemas/User'
         isNewUser:
           type: boolean
-      required: [accessToken, refreshToken, user, isNewUser]
+      required:
+      - accessToken
+      - refreshToken
+      - user
+      - isNewUser
     User:
       type: object
       properties:
@@ -453,8 +1844,14 @@ components:
           nullable: true
         role:
           type: string
-          enum: [CUSTOMER, RESTAURANT_OWNER, ADMIN, DELIVERY]
-      required: [id, role]
+          enum:
+          - CUSTOMER
+          - RESTAURANT_OWNER
+          - ADMIN
+          - DELIVERY
+      required:
+      - id
+      - role
     UserProfileResponse:
       type: object
       properties:
@@ -474,13 +1871,22 @@ components:
           nullable: true
         role:
           type: string
-          enum: [CUSTOMER, RESTAURANT_OWNER, ADMIN, DELIVERY]
+          enum:
+          - CUSTOMER
+          - RESTAURANT_OWNER
+          - ADMIN
+          - DELIVERY
         ssoProviders:
           type: array
           items:
             type: string
-            enum: [GOOGLE, APPLE]
-      required: [id, role, ssoProviders]
+            enum:
+            - GOOGLE
+            - APPLE
+      required:
+      - id
+      - role
+      - ssoProviders
     UpdateProfileRequest:
       type: object
       properties:
@@ -528,7 +1934,17 @@ components:
         updatedAt:
           type: string
           format: date-time
-      required: [id, label, line1, city, state, postalCode, country, isDefault, createdAt, updatedAt]
+      required:
+      - id
+      - label
+      - line1
+      - city
+      - state
+      - postalCode
+      - country
+      - isDefault
+      - createdAt
+      - updatedAt
     AddressListResponse:
       type: object
       properties:
@@ -536,7 +1952,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AddressResponse'
-      required: [addresses]
+      required:
+      - addresses
     CreateAddressRequest:
       type: object
       properties:
@@ -564,7 +1981,13 @@ components:
         isDefault:
           type: boolean
           nullable: true
-      required: [label, line1, city, state, postalCode, country]
+      required:
+      - label
+      - line1
+      - city
+      - state
+      - postalCode
+      - country
     UpdateAddressRequest:
       type: object
       properties:
@@ -595,3 +2018,758 @@ components:
         longitude:
           type: number
           nullable: true
+    ErrorResponse:
+      type: object
+      properties:
+        code: *id006
+        message: *id006
+        details:
+          type: object
+          additionalProperties: *id006
+      required:
+      - code
+      - message
+    Role:
+      type: string
+      enum:
+      - CUSTOMER
+      - RESTAURANT_OWNER
+      - ADMIN
+      - DELIVERY
+    OrderStatus:
+      type: string
+      enum:
+      - CREATED
+      - CONFIRMED
+      - PREPARING
+      - OUT_FOR_DELIVERY
+      - DELIVERED
+      - CANCELLED
+    DeliveryStatus:
+      type: string
+      enum:
+      - PENDING_ASSIGNMENT
+      - ASSIGNED
+      - PICKED_UP
+      - EN_ROUTE
+      - ARRIVED
+      - DELIVERED
+      - CANCELLED
+    PaymentStatus:
+      type: string
+      enum:
+      - PENDING
+      - INITIATED
+      - VERIFIED
+      - FAILED
+      - REFUNDED
+    AppHealth:
+      type: object
+      properties:
+        status:
+          type: string
+          example: UP
+      required:
+      - status
+    Readiness:
+      type: object
+      properties:
+        status: *id006
+        database:
+          type: string
+          enum:
+          - UP
+          - DOWN
+        redis:
+          type: string
+          enum:
+          - UP
+          - FALLBACK
+          - DOWN
+      required:
+      - status
+      - database
+      - redis
+    ImageUpload:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+          description: JPEG, PNG or WebP, at most STORAGE_MAX_UPLOAD_BYTES (5 MiB by default). The type is detected from the
+            file's bytes.
+      required:
+      - file
+    CreateRestaurantRequest:
+      type: object
+      properties:
+        name: *id006
+        description: &id016
+          type: string
+          nullable: true
+        cuisines: &id017
+          type: array
+          items: *id006
+        phone: &id018
+          type: string
+          nullable: true
+        line1: *id006
+        city: *id006
+        state: *id006
+        postalCode: *id006
+        country: &id019
+          type: string
+          example: IN
+        latitude: &id020
+          type: number
+          format: double
+          nullable: true
+        longitude: &id021
+          type: number
+          format: double
+          nullable: true
+        imageUrl: &id022
+          type: string
+          nullable: true
+        deliveryFee: &id013
+          type: integer
+        minOrder: *id013
+        prepTimeMins: *id013
+        enabled: &id023
+          type: boolean
+      required:
+      - name
+      - line1
+      - city
+      - state
+      - postalCode
+      - country
+    UpdateRestaurantRequest:
+      type: object
+      properties:
+        name: &id014
+          type: string
+        description:
+          type: string
+          nullable: true
+        cuisines:
+          type: array
+          items: *id014
+        phone:
+          type: string
+          nullable: true
+        line1: *id014
+        city: *id014
+        state: *id014
+        postalCode: *id014
+        country:
+          type: string
+          example: IN
+        latitude:
+          type: number
+          format: double
+          nullable: true
+        longitude:
+          type: number
+          format: double
+          nullable: true
+        imageUrl:
+          type: string
+          nullable: true
+        deliveryFee: &id015
+          type: integer
+        minOrder: *id015
+        prepTimeMins: *id015
+        enabled:
+          type: boolean
+        ownerId:
+          type: string
+          description: 'Admin only: transfer the restaurant to another owner account (the user should have the RESTAURANT_OWNER
+            role).'
+    RestaurantResponse:
+      type: object
+      properties:
+        id: *id006
+        ownerId: *id006
+        name: *id006
+        description: *id016
+        cuisines: *id017
+        phone: *id018
+        line1: *id006
+        city: *id006
+        state: *id006
+        postalCode: *id006
+        country: *id019
+        latitude: *id020
+        longitude: *id021
+        imageUrl: *id022
+        deliveryFee: *id013
+        minOrder: *id013
+        prepTimeMins: *id013
+        enabled: *id023
+        rating: *id007
+        ratingCount: *id013
+        createdAt: &id024
+          type: string
+          format: date-time
+        updatedAt: *id024
+        distanceKm:
+          type: number
+          format: double
+          description: Only on location searches (lat/lng)
+      required:
+      - id
+      - ownerId
+      - name
+      - cuisines
+      - line1
+      - city
+      - state
+      - postalCode
+      - country
+      - rating
+      - ratingCount
+      - deliveryFee
+      - minOrder
+      - prepTimeMins
+      - enabled
+    RestaurantPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RestaurantResponse'
+        page: *id013
+        size: *id013
+        totalPages: *id013
+      required:
+      - data
+      - page
+      - size
+      - totalPages
+    Hour:
+      type: object
+      properties:
+        dayOfWeek:
+          type: integer
+          minimum: 0
+          maximum: 6
+          description: 0 = Sunday … 6 = Saturday (JavaScript Date.getDay numbering)
+        opensAt:
+          type: integer
+          description: Minutes after midnight
+        closesAt:
+          type: integer
+          description: Minutes after midnight
+      required:
+      - dayOfWeek
+      - opensAt
+      - closesAt
+    SetHoursRequest:
+      type: object
+      properties:
+        hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hour'
+      required:
+      - hours
+    HoursResponse:
+      type: object
+      properties:
+        hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hour'
+      required:
+      - hours
+    CreateItemRequest:
+      type: object
+      properties:
+        name: *id006
+        description: &id026
+          type: string
+          nullable: true
+        priceAmount: *id013
+        currency: &id027
+          type: string
+          example: INR
+        isVeg: *id023
+        isAvailable: *id023
+        imageUrl: &id028
+          type: string
+          nullable: true
+      required:
+      - name
+      - priceAmount
+    UpdateItemRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        priceAmount:
+          type: integer
+        currency:
+          type: string
+          example: INR
+        isVeg: &id025
+          type: boolean
+        isAvailable: *id025
+        imageUrl:
+          type: string
+          nullable: true
+    MenuItemResponse:
+      type: object
+      properties:
+        id: *id006
+        categoryId: *id006
+        restaurantId: *id006
+        name: *id006
+        description: *id026
+        priceAmount: *id013
+        currency: *id027
+        isVeg: *id023
+        isAvailable: *id023
+        imageUrl: *id028
+        createdAt: *id024
+        updatedAt: *id024
+      required:
+      - id
+      - categoryId
+      - restaurantId
+      - name
+      - priceAmount
+      - currency
+      - isVeg
+      - isAvailable
+    CategoryRequest:
+      type: object
+      properties:
+        name: *id006
+        sortOrder: *id013
+      required:
+      - name
+    MenuCategoryResponse:
+      type: object
+      properties:
+        id: *id006
+        restaurantId: *id006
+        name: *id006
+        sortOrder: *id013
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuItemResponse'
+        createdAt: *id024
+        updatedAt: *id024
+      required:
+      - id
+      - restaurantId
+      - name
+      - sortOrder
+      - items
+    RestaurantDetailResponse:
+      type: object
+      properties:
+        restaurant:
+          $ref: '#/components/schemas/RestaurantResponse'
+        hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hour'
+        menu:
+          type: array
+          items:
+            $ref: '#/components/schemas/MenuCategoryResponse'
+      required:
+      - restaurant
+      - hours
+      - menu
+    SubmitReviewRequest:
+      type: object
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+          nullable: true
+      required:
+      - rating
+    ReviewResponse:
+      type: object
+      properties:
+        id: *id006
+        restaurantId: *id006
+        userId: *id006
+        rating: *id013
+        comment:
+          type: string
+          nullable: true
+        createdAt: *id024
+        updatedAt: *id024
+      required:
+      - id
+      - restaurantId
+      - userId
+      - rating
+    ReviewListResponse:
+      type: object
+      properties:
+        reviews:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewResponse'
+      required:
+      - reviews
+    CartItemResponse:
+      type: object
+      properties: &id029
+        id: *id006
+        menuItemId: *id006
+        name: *id006
+        unitPriceAmount: *id013
+        currency: *id006
+        quantity: *id013
+        lineTotalAmount: *id013
+      required:
+      - id
+      - menuItemId
+      - name
+      - unitPriceAmount
+      - currency
+      - quantity
+      - lineTotalAmount
+    CartResponse:
+      type: object
+      properties:
+        id: *id006
+        restaurantId:
+          type: string
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItemResponse'
+        subtotalAmount: *id013
+        currency: *id006
+        updatedAt: *id024
+      required:
+      - id
+      - items
+      - subtotalAmount
+      - currency
+    AddCartItemRequest:
+      type: object
+      properties:
+        menuItemId: *id006
+        quantity:
+          type: integer
+          default: 1
+      required:
+      - menuItemId
+    UpdateCartItemRequest:
+      type: object
+      properties:
+        quantity: *id013
+      required:
+      - quantity
+    CheckoutRequest:
+      type: object
+      properties:
+        addressId:
+          type: string
+          nullable: true
+    OrderItemResponse:
+      type: object
+      properties: *id029
+      required:
+      - id
+      - menuItemId
+      - name
+      - unitPriceAmount
+      - currency
+      - quantity
+      - lineTotalAmount
+    OrderResponse:
+      type: object
+      properties:
+        id: *id006
+        userId: *id006
+        restaurantId: *id006
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItemResponse'
+        subtotalAmount: *id013
+        deliveryFeeAmount: *id013
+        totalAmount: *id013
+        currency: *id006
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        addressId:
+          type: string
+          nullable: true
+        placedAt: *id024
+        updatedAt: *id024
+      required:
+      - id
+      - userId
+      - restaurantId
+      - items
+      - subtotalAmount
+      - deliveryFeeAmount
+      - totalAmount
+      - currency
+      - status
+    OrderPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderResponse'
+        page: *id013
+        size: *id013
+        totalPages: *id013
+      required:
+      - data
+      - page
+      - size
+      - totalPages
+    UpdateOrderStatusRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+      required:
+      - status
+    InitiatePaymentRequest:
+      type: object
+      properties:
+        orderId: *id006
+      required:
+      - orderId
+    VerifyPaymentRequest:
+      type: object
+      properties:
+        gatewayPaymentId:
+          type: string
+          description: razorpay_payment_id from Checkout
+        signature:
+          type: string
+          description: razorpay_signature from Checkout
+      required:
+      - gatewayPaymentId
+      - signature
+    PaymentResponse:
+      type: object
+      properties:
+        id: *id006
+        orderId: *id006
+        userId: *id006
+        amount: *id013
+        currency: *id006
+        status:
+          $ref: '#/components/schemas/PaymentStatus'
+        gatewayOrderId:
+          type: string
+          nullable: true
+          description: Pass as order_id to Razorpay Checkout
+        gatewayPaymentId:
+          type: string
+          nullable: true
+        createdAt: *id024
+        updatedAt: *id024
+      required:
+      - id
+      - orderId
+      - userId
+      - amount
+      - currency
+      - status
+    PaymentPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentResponse'
+        page: *id013
+        size: *id013
+        totalPages: *id013
+      required:
+      - data
+      - page
+      - size
+      - totalPages
+    Location:
+      type: object
+      properties:
+        lat: *id007
+        lng: *id007
+      required:
+      - lat
+      - lng
+    AssignCourierRequest:
+      type: object
+      properties:
+        courierId: *id006
+      required:
+      - courierId
+    AdvanceDeliveryRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/DeliveryStatus'
+      required:
+      - status
+    TrackingSessionResponse:
+      type: object
+      properties:
+        orderId: *id006
+        customerId: *id006
+        courierId:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/DeliveryStatus'
+        location:
+          $ref: '#/components/schemas/Location'
+          nullable: true
+        locationUpdatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt: *id024
+        updatedAt: *id024
+      required:
+      - orderId
+      - customerId
+      - status
+    NotificationResponse:
+      type: object
+      properties:
+        id: *id006
+        userId: *id006
+        type:
+          type: string
+          enum:
+          - WELCOME
+          - ORDER_PLACED
+          - PAYMENT_VERIFIED
+          - ORDER_STATUS
+          - DELIVERY_STATUS
+          - NEW_ORDER
+          - GENERIC
+        channel:
+          type: string
+          enum:
+          - PUSH
+          - SMS
+          - EMAIL
+        title: *id006
+        body: *id006
+        status:
+          type: string
+          enum:
+          - PENDING
+          - SENT
+          - FAILED
+        read: *id023
+        createdAt: *id024
+        sentAt:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - id
+      - userId
+      - type
+      - channel
+      - title
+      - body
+      - status
+      - read
+      - createdAt
+    NotificationPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationResponse'
+        page: *id013
+        size: *id013
+        totalPages: *id013
+      required:
+      - data
+      - page
+      - size
+      - totalPages
+    UnreadCount:
+      type: object
+      properties:
+        count: *id013
+      required:
+      - count
+    RegisterDeviceRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          description: FCM registration token
+        platform:
+          type: string
+          enum:
+          - ANDROID
+          - IOS
+          - WEB
+      required:
+      - token
+      - platform
+    AdminUser:
+      type: object
+      properties:
+        id: *id006
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        name:
+          type: string
+          nullable: true
+        role:
+          $ref: '#/components/schemas/Role'
+      required:
+      - id
+      - role
+    AdminUserPage:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUser'
+        page: *id013
+        size: *id013
+        totalPages: *id013
+      required:
+      - data
+      - page
+      - size
+      - totalPages
+    ChangeRoleRequest:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/Role'
+      required:
+      - role

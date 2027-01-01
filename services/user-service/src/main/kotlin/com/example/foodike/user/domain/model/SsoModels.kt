@@ -1,7 +1,7 @@
 package com.example.foodike.user.domain.model
 
-import java.time.Instant
 import kotlinx.serialization.Serializable
+import java.time.Instant
 
 @Serializable
 enum class SsoProvider {

@@ -12,6 +12,7 @@ dependencies {
     implementation(project(":shared:events"))
     implementation(project(":shared:auth"))
     implementation(project(":shared:persistence"))
+    implementation(project(":shared:storage"))
     implementation(libs.koin.core)
     implementation(libs.koin.ktor)
     implementation(libs.bundles.ktor.server.base)

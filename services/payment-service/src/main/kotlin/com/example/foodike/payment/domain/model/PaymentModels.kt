@@ -2,8 +2,8 @@ package com.example.foodike.payment.domain.model
 
 import com.example.foodike.common.model.Money
 import com.example.foodike.common.util.InstantSerializer
-import java.time.Instant
 import kotlinx.serialization.Serializable
+import java.time.Instant
 
 @Serializable
 enum class PaymentStatus {

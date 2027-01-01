@@ -4,6 +4,7 @@ import at.favre.lib.crypto.bcrypt.BCrypt
 import com.example.foodike.auth.JwtService
 import com.example.foodike.auth.TokenType
 import com.example.foodike.auth.UserPrincipal
+import com.example.foodike.auth.UserRole
 import com.example.foodike.common.exception.ForbiddenException
 import com.example.foodike.common.exception.UnauthorizedException
 import com.example.foodike.common.exception.ValidationException
@@ -36,6 +37,8 @@ data class AuthProperties(
     val maxOtpVerifyFailures: Int = 5,
     val otpVerifyWindow: Duration = Duration.ofMinutes(15),
     val otpBlockDuration: Duration = Duration.ofMinutes(15),
+    /** E.164 phones that are granted ADMIN whenever they sign in (bootstrap for the first admin). */
+    val adminPhones: Set<String> = emptySet(),
 )
 
 class AuthService(
@@ -102,13 +105,19 @@ class AuthService(
         otpRateLimitStore.clearVerifyFailures(normalizedPhone)
 
         val existingUser = userRepository.findByPhone(normalizedPhone)
-        val user =
+        val signedIn =
             existingUser ?: userRepository.save(
                 User(
                     id = UUID.randomUUID().toString(),
                     phone = normalizedPhone,
                 ),
             )
+        val user =
+            if (normalizedPhone in properties.adminPhones && signedIn.role != UserRole.ADMIN) {
+                userRepository.save(signedIn.copy(role = UserRole.ADMIN))
+            } else {
+                signedIn
+            }
 
         return issueTokens(user = user, isNewUser = existingUser == null)
     }
@@ -183,7 +192,10 @@ class AuthService(
         val record = refreshTokenStore.findValidByUserId(userId)
             ?: throw UnauthorizedException("Refresh token not found")
 
-        val matches = BCrypt.verifyer().verify(refreshTokenDigest(refreshToken).toCharArray(), record.tokenHash).verified
+        val matches = BCrypt.verifyer().verify(
+            refreshTokenDigest(refreshToken).toCharArray(),
+            record.tokenHash
+        ).verified
         if (!matches) {
             refreshTokenStore.deleteByUserId(userId)
             throw UnauthorizedException("Refresh token replay detected. Please sign in again.")
@@ -203,7 +215,10 @@ class AuthService(
         }
 
         val record = refreshTokenStore.findValidByUserId(userId) ?: return
-        val matches = BCrypt.verifyer().verify(refreshTokenDigest(refreshToken).toCharArray(), record.tokenHash).verified
+        val matches = BCrypt.verifyer().verify(
+            refreshTokenDigest(refreshToken).toCharArray(),
+            record.tokenHash
+        ).verified
         if (!matches) {
             refreshTokenStore.deleteByUserId(userId)
             throw UnauthorizedException("Refresh token does not match current session")
@@ -282,7 +297,10 @@ class AuthService(
     private fun validatePhone(phone: String) {
         val pattern = Regex("^\\+[1-9][0-9]{7,14}$")
         if (!pattern.matches(phone)) {
-            throw ValidationException("Phone must be in E.164 format", mapOf("phone" to "Use format like +919876543210"))
+            throw ValidationException(
+                "Phone must be in E.164 format",
+                mapOf("phone" to "Use format like +919876543210")
+            )
         }
     }
 

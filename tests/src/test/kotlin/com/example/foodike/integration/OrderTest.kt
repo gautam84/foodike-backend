@@ -34,7 +34,12 @@ class OrderTest {
         val otherCustomerToken = mintToken("other-${Random.nextLong()}", UserRole.CUSTOMER)
 
         // Restaurant A: deliveryFee 4000, minOrder 10000, item priced 29900
-        val (restaurantA, itemA) = seedRestaurantWithItem(ownerToken, deliveryFee = 4000, minOrder = 10000, price = 29900)
+        val (restaurantA, itemA) = seedRestaurantWithItem(
+            ownerToken,
+            deliveryFee = 4000,
+            minOrder = 10000,
+            price = 29900
+        )
         // Restaurant B: a different restaurant, to exercise the single-restaurant rule
         val (_, itemB) = seedRestaurantWithItem(ownerToken, deliveryFee = 2000, minOrder = 0, price = 15000)
 
@@ -62,7 +67,11 @@ class OrderTest {
         val cartAfterB = client.get("/api/v1/cart") {
             header(HttpHeaders.Authorization, "Bearer $customerToken")
         }.bodyAsText()
-        assertEquals(15000.0, numberField(cartAfterB, "subtotalAmount"), "cart should now hold only item B: $cartAfterB")
+        assertEquals(
+            15000.0,
+            numberField(cartAfterB, "subtotalAmount"),
+            "cart should now hold only item B: $cartAfterB"
+        )
 
         // Switch back to restaurant A and check out
         client.post("/api/v1/cart/items") {
@@ -170,7 +179,11 @@ class OrderTest {
         // Second order: drive it to DELIVERED, then cancelling must conflict
         val secondOrderId = placeOrder(customerToken, itemId)
         listOf("CONFIRMED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED").forEach { target ->
-            assertEquals(HttpStatusCode.OK, transition(ownerToken, secondOrderId, target).status, "advancing to $target")
+            assertEquals(
+                HttpStatusCode.OK,
+                transition(ownerToken, secondOrderId, target).status,
+                "advancing to $target"
+            )
         }
         val lateCancel = client.post("/api/v1/orders/$secondOrderId/cancel") {
             header(HttpHeaders.Authorization, "Bearer $customerToken")

@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:PaymentRoutes.kt$100</ID>
+    <ID>MagicNumber:PaymentRoutes.kt$20</ID>
+    <ID>MagicNumber:PaymentService.kt$PaymentService$100</ID>
+    <ID>MagicNumber:StubPaymentGateway.kt$StubPaymentGateway$14</ID>
+  </CurrentIssues>
+</SmellBaseline>

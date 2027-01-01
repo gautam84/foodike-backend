@@ -34,6 +34,8 @@ import com.example.foodike.restaurant.domain.service.SubmitReviewInput
 import com.example.foodike.restaurant.domain.service.UpdateCategoryInput
 import com.example.foodike.restaurant.domain.service.UpdateItemInput
 import com.example.foodike.restaurant.domain.service.UpdateRestaurantInput
+import com.example.foodike.restaurant.domain.service.haversineKm
+import com.example.foodike.storage.receiveImageBytes
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.authenticate
@@ -48,8 +50,8 @@ import io.ktor.server.routing.patch
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
-import kotlin.math.ceil
 import org.koin.ktor.ext.inject
+import kotlin.math.ceil
 
 fun Route.registerRestaurantRoutes() {
     val restaurantService by inject<RestaurantService>()
@@ -57,9 +59,11 @@ fun Route.registerRestaurantRoutes() {
     val reviewService by inject<ReviewService>()
 
     route("/restaurants") {
-        // Public catalog reads
-        get {
-            call.respond(searchRestaurants(restaurantService))
+        // Public catalog reads. Optional auth: admins may also list disabled restaurants.
+        authenticate("auth-jwt", optional = true) {
+            get {
+                call.respond(searchRestaurants(restaurantService))
+            }
         }
 
         get("/{id}") {
@@ -103,6 +107,14 @@ fun Route.registerRestaurantRoutes() {
                 val id = call.parameters["id"] ?: throw ValidationException("Restaurant id required")
                 restaurantService.delete(actor, id)
                 call.respond(HttpStatusCode.NoContent)
+            }
+
+            // multipart/form-data with the image in a "file" field (JPEG, PNG or WebP).
+            post("/{id}/image") {
+                val actor = call.actor()
+                val id = call.parameters["id"] ?: throw ValidationException("Restaurant id required")
+                val updated = restaurantService.replaceImage(actor, id) { maxBytes -> call.receiveImageBytes(maxBytes) }
+                call.respond(RestaurantResponse.from(updated))
             }
 
             put("/{id}/hours") {
@@ -152,8 +164,10 @@ fun Route.registerRestaurantRoutes() {
 
     // Public search endpoint (alias of GET /restaurants)
     route("/search") {
-        get {
-            call.respond(searchRestaurants(restaurantService))
+        authenticate("auth-jwt", optional = true) {
+            get {
+                call.respond(searchRestaurants(restaurantService))
+            }
         }
     }
 
@@ -188,6 +202,16 @@ fun Route.registerRestaurantRoutes() {
         }
 
         route("/items/{itemId}") {
+            post("/image") {
+                val actor = call.actor()
+                val itemId = call.parameters["itemId"] ?: throw ValidationException("Item id required")
+                val updated = menuService.replaceItemImage(
+                    actor,
+                    itemId
+                ) { maxBytes -> call.receiveImageBytes(maxBytes) }
+                call.respond(MenuItemResponse.from(updated))
+            }
+
             patch {
                 val actor = call.actor()
                 val itemId = call.parameters["itemId"] ?: throw ValidationException("Item id required")
@@ -212,23 +236,46 @@ private suspend fun RoutingContext.searchRestaurants(
     val params = call.request.queryParameters
     val page = params["page"]?.toIntOrNull() ?: 1
     val size = params["size"]?.toIntOrNull() ?: 20
-    val enabled = params["enabled"]?.toBooleanStrictOrNull() ?: true
+    // true (default) = live catalog; false = disabled only; all = both. Anything but true is admin-only.
+    val enabled = when (params["enabled"]?.lowercase()) {
+        null, "true" -> true
+        "false" -> false
+        "all" -> null
+        else -> throw ValidationException("Invalid enabled filter", mapOf("enabled" to "Use true, false or all"))
+    }
     val filter = RestaurantFilter(
         query = params["q"],
         cuisine = params["cuisine"],
         city = params["city"],
         enabled = enabled,
+        lat = params.doubleOrNull("lat"),
+        lng = params.doubleOrNull("lng"),
+        radiusKm = params.doubleOrNull("radiusKm"),
     )
-    val result = restaurantService.search(filter, PageRequest(page = page, size = size))
+    val actor = call.principal<UserPrincipal>()?.let { Actor(userId = it.userId, role = it.role) }
+    val result = restaurantService.search(actor, filter, PageRequest(page = page, size = size))
     val effectiveSize = size.coerceIn(1, 100)
     val totalPages = if (result.total == 0L) 0 else ceil(result.total.toDouble() / effectiveSize).toInt()
     return PaginatedResponse(
-        data = result.items.map(RestaurantResponse::from),
+        data = result.items.map { restaurant ->
+            val distance = if (filter.lat != null && filter.lng != null && restaurant.latitude != null && restaurant.longitude != null) {
+                Math.round(haversineKm(filter.lat, filter.lng, restaurant.latitude, restaurant.longitude) * 100) / 100.0
+            } else {
+                null
+            }
+            RestaurantResponse.from(restaurant, distance)
+        },
         page = page.coerceAtLeast(1),
         size = effectiveSize,
         totalPages = totalPages,
     )
 }
+
+private fun io.ktor.http.Parameters.doubleOrNull(name: String): Double? =
+    this[name]?.let { raw ->
+        raw.toDoubleOrNull()?.takeIf { it.isFinite() }
+            ?: throw ValidationException("Invalid number", mapOf(name to "Must be a number"))
+    }
 
 private fun ApplicationCall.requirePrincipal(): UserPrincipal =
     principal<UserPrincipal>() ?: throw UnauthorizedException()
@@ -274,6 +321,7 @@ private fun UpdateRestaurantRequest.toInput() = UpdateRestaurantInput(
     minOrder = minOrder,
     prepTimeMins = prepTimeMins,
     enabled = enabled,
+    ownerId = ownerId,
 )
 
 private fun CreateItemRequest.toInput() = CreateItemInput(

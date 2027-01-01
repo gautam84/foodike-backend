@@ -1,7 +1,5 @@
 package com.example.foodike.events
 
-import java.time.Instant
-import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -11,6 +9,8 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.time.Instant
+import java.util.UUID
 
 @Serializable
 data class EventEnvelope(
@@ -73,6 +73,29 @@ object OrderEvents {
         payload = buildJsonObject {
             put("orderId", orderId)
             put("userId", userId)
+        },
+    )
+
+    /**
+     * [source] says what drove the change: `manual` (staff/customer action), `payment` or `delivery`.
+     * [restaurantOwnerId] lets consumers reach the restaurant without querying restaurant-service.
+     */
+    fun orderStatusChanged(
+        orderId: String,
+        userId: String,
+        restaurantId: String,
+        restaurantOwnerId: String?,
+        status: String,
+        source: String,
+    ) = EventEnvelope(
+        type = "order.status_changed",
+        payload = buildJsonObject {
+            put("orderId", orderId)
+            put("userId", userId)
+            put("restaurantId", restaurantId)
+            restaurantOwnerId?.let { put("restaurantOwnerId", it) }
+            put("status", status)
+            put("source", source)
         },
     )
 }

@@ -11,6 +11,8 @@ import com.example.foodike.order.api.dto.CheckoutRequest
 import com.example.foodike.order.api.dto.OrderResponse
 import com.example.foodike.order.api.dto.UpdateCartItemRequest
 import com.example.foodike.order.api.dto.UpdateOrderStatusRequest
+import com.example.foodike.order.domain.model.OrderStatus
+import com.example.foodike.order.domain.port.OrderPage
 import com.example.foodike.order.domain.service.Actor
 import com.example.foodike.order.domain.service.CartService
 import com.example.foodike.order.domain.service.OrderService
@@ -27,8 +29,8 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.patch
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
-import kotlin.math.ceil
 import org.koin.ktor.ext.inject
+import kotlin.math.ceil
 
 fun Route.registerOrderRoutes() {
     val cartService by inject<CartService>()
@@ -99,6 +101,33 @@ fun Route.registerOrderRoutes() {
                 call.respond(OrderResponse.from(orderService.updateStatus(actor, id, request.status)))
             }
         }
+
+        // Every order across restaurants (admin console).
+        get("/admin/orders") {
+            val actor = call.actor()
+            val params = call.request.queryParameters
+            val page = params["page"]?.toIntOrNull() ?: 1
+            val size = params["size"]?.toIntOrNull() ?: 20
+            val result = orderService.listAll(actor, params.orderStatus(), PageRequest(page = page, size = size))
+            call.respond(result.toResponse(page, size))
+        }
+
+        // A restaurant's incoming-order queue for its owner (or an admin).
+        get("/restaurants/{restaurantId}/orders") {
+            val actor = call.actor()
+            val restaurantId = call.parameters["restaurantId"] ?: throw ValidationException("Restaurant id required")
+            val params = call.request.queryParameters
+            val status = params.orderStatus()
+            val page = params["page"]?.toIntOrNull() ?: 1
+            val size = params["size"]?.toIntOrNull() ?: 20
+            val result = orderService.listRestaurantOrders(
+                actor,
+                restaurantId,
+                status,
+                PageRequest(page = page, size = size)
+            )
+            call.respond(result.toResponse(page, size))
+        }
     }
 }
 
@@ -107,11 +136,14 @@ private suspend fun RoutingContext.listOrders(orderService: OrderService): Pagin
     val params = call.request.queryParameters
     val page = params["page"]?.toIntOrNull() ?: 1
     val size = params["size"]?.toIntOrNull() ?: 20
-    val result = orderService.listOrders(principal.userId, PageRequest(page = page, size = size))
+    return orderService.listOrders(principal.userId, PageRequest(page = page, size = size)).toResponse(page, size)
+}
+
+private fun OrderPage.toResponse(page: Int, size: Int): PaginatedResponse<OrderResponse> {
     val effectiveSize = size.coerceIn(1, 100)
-    val totalPages = if (result.total == 0L) 0 else ceil(result.total.toDouble() / effectiveSize).toInt()
+    val totalPages = if (total == 0L) 0 else ceil(total.toDouble() / effectiveSize).toInt()
     return PaginatedResponse(
-        data = result.items.map(OrderResponse::from),
+        data = items.map(OrderResponse::from),
         page = page.coerceAtLeast(1),
         size = effectiveSize,
         totalPages = totalPages,
@@ -131,4 +163,9 @@ private fun ApplicationCall.requirePrincipal(): UserPrincipal =
 private fun ApplicationCall.actor(): Actor {
     val principal = requirePrincipal()
     return Actor(userId = principal.userId, role = principal.role)
+}
+
+private fun io.ktor.http.Parameters.orderStatus(): OrderStatus? = this["status"]?.let { raw ->
+    OrderStatus.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
+        ?: throw ValidationException("Unknown status", mapOf("status" to "Supported: ${OrderStatus.entries.joinToString()}"))
 }

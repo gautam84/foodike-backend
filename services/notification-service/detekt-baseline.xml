@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:NotificationEventConsumer.kt$NotificationEventConsumer$private suspend fun handle(envelope: EventEnvelope)</ID>
+    <ID>MagicNumber:NotificationEventConsumer.kt$NotificationEventConsumer$8</ID>
+    <ID>MagicNumber:NotificationRoutes.kt$100</ID>
+    <ID>MagicNumber:NotificationRoutes.kt$20</ID>
+    <ID>MagicNumber:NotificationService.kt$NotificationService$100</ID>
+    <ID>MagicNumber:NotificationService.kt$NotificationService$512</ID>
+    <ID>MagicNumber:PushGateways.kt$FcmPushGateway$300</ID>
+    <ID>MagicNumber:PushGateways.kt$FcmPushGateway$400</ID>
+    <ID>MagicNumber:PushGateways.kt$FcmPushGateway$404</ID>
+    <ID>MagicNumber:PushGateways.kt$JavaNetFcmHttp$15</ID>
+    <ID>MagicNumber:PushGateways.kt$LoggingPushGateway$12</ID>
+    <ID>ReturnCount:NotificationEventConsumer.kt$NotificationEventConsumer$private suspend fun handle(envelope: EventEnvelope)</ID>
+  </CurrentIssues>
+</SmellBaseline>

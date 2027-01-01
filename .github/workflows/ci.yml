@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request: # main is tested by the deploy workflow before it ships
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Static analysis (detekt + ktlint rules)
+        run: ./gradlew detekt --no-daemon
+
+      # Docker is available on GitHub runners, so the PostgreSQL and S3Mock Testcontainers tests run here.
+      - name: Test
+        run: ./gradlew test --no-daemon
+
+      - name: Build fat jar
+        run: ./gradlew :app:buildFatJar --no-daemon
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            tests/build/reports/tests/test
+            **/build/reports/detekt

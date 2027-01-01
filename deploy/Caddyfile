@@ -1,0 +1,26 @@
+# Site block for the Foodike API. setup-server.sh installs it as /etc/caddy/foodike.caddy and
+# imports it from /etc/caddy/Caddyfile. Caddy obtains and renews the TLS certificate itself.
+foodike.gautamhz.com {
+	encode zstd gzip
+
+	# Prometheus metrics stay private: scrape them on the server at http://127.0.0.1:8080/metrics.
+	# (Must be its own handle block: Caddy runs handle blocks before a top-level respond.)
+	handle /metrics {
+		respond 404
+	}
+
+	# Uploaded images are served straight from disk (STORAGE_PROVIDER=local).
+	handle_path /media/* {
+		root * /var/lib/foodike/uploads
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	handle {
+		request_body {
+			max_size 10MB
+		}
+		# Also proxies the /api/v1/track/{orderId}/live WebSocket.
+		reverse_proxy 127.0.0.1:8080
+	}
+}

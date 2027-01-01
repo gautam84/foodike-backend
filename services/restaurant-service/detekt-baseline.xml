@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:RestaurantRoutes.kt$filter.lat != null &amp;&amp; filter.lng != null &amp;&amp; restaurant.latitude != null &amp;&amp; restaurant.longitude != null</ID>
+    <ID>CyclomaticComplexMethod:RestaurantRoutes.kt$fun Route.registerRestaurantRoutes()</ID>
+    <ID>CyclomaticComplexMethod:RestaurantService.kt$RestaurantService$suspend fun update(actor: Actor, id: String, input: UpdateRestaurantInput): Restaurant</ID>
+    <ID>LongMethod:RestaurantRoutes.kt$fun Route.registerRestaurantRoutes()</ID>
+    <ID>MagicNumber:MenuService.kt$MenuService$100</ID>
+    <ID>MagicNumber:MenuService.kt$MenuService$150</ID>
+    <ID>MagicNumber:RestaurantRoutes.kt$100</ID>
+    <ID>MagicNumber:RestaurantRoutes.kt$100.0</ID>
+    <ID>MagicNumber:RestaurantRoutes.kt$20</ID>
+    <ID>MagicNumber:RestaurantService.kt$RestaurantService$100</ID>
+    <ID>MagicNumber:RestaurantService.kt$RestaurantService$150</ID>
+    <ID>MagicNumber:RestaurantService.kt$RestaurantService$180.0</ID>
+    <ID>MagicNumber:RestaurantService.kt$RestaurantService$255</ID>
+    <ID>MagicNumber:RestaurantService.kt$RestaurantService$90.0</ID>
+    <ID>MagicNumber:ReviewService.kt$ReviewService$1000</ID>
+    <ID>SpreadOperator:ExposedRestaurantRepository.kt$ExposedRestaurantRepository$(*ordering)</ID>
+    <ID>UseCheckOrError:MenuService.kt$MenuService$throw IllegalStateException("Image storage is not configured")</ID>
+    <ID>UseCheckOrError:RestaurantService.kt$RestaurantService$throw IllegalStateException("Image storage is not configured")</ID>
+  </CurrentIssues>
+</SmellBaseline>

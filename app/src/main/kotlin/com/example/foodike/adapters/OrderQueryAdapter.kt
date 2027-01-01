@@ -1,6 +1,7 @@
 package com.example.foodike.adapters
 
 import com.example.foodike.order.domain.port.OrderRepository
+import com.example.foodike.restaurant.domain.port.RestaurantRepository
 import com.example.foodike.tracking.domain.port.OrderQueryPort
 import com.example.foodike.tracking.domain.port.OrderSnapshot
 
@@ -12,6 +13,7 @@ import com.example.foodike.tracking.domain.port.OrderSnapshot
  */
 class OrderQueryAdapter(
     private val orderRepository: OrderRepository,
+    private val restaurantRepository: RestaurantRepository,
 ) : OrderQueryPort {
     override suspend fun findOrder(orderId: String): OrderSnapshot? =
         orderRepository.findById(orderId)?.let { order ->
@@ -19,6 +21,7 @@ class OrderQueryAdapter(
                 id = order.id,
                 userId = order.userId,
                 status = order.status.name,
+                restaurantOwnerId = restaurantRepository.findById(order.restaurantId)?.ownerId,
             )
         }
 }

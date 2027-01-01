@@ -37,6 +37,12 @@ class TrackingEventConsumer(
                 val userId = envelope.string("userId") ?: return
                 service.createSession(orderId = orderId, customerId = userId)
             }
+
+            "order.status_changed" -> {
+                if (envelope.string("status") == "CANCELLED") {
+                    envelope.string("orderId")?.let { service.cancelForOrder(it) }
+                }
+            }
         }
     }
 

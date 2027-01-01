@@ -1,6 +1,9 @@
 package com.example.foodike.restaurant.domain.service
 
+import com.example.foodike.auth.UserRole
+import com.example.foodike.common.exception.ForbiddenException
 import com.example.foodike.common.exception.NotFoundException
+import com.example.foodike.common.exception.UnauthorizedException
 import com.example.foodike.common.exception.ValidationException
 import com.example.foodike.common.model.PageRequest
 import com.example.foodike.restaurant.domain.model.Restaurant
@@ -8,6 +11,7 @@ import com.example.foodike.restaurant.domain.model.RestaurantHour
 import com.example.foodike.restaurant.domain.port.RestaurantFilter
 import com.example.foodike.restaurant.domain.port.RestaurantPage
 import com.example.foodike.restaurant.domain.port.RestaurantRepository
+import com.example.foodike.storage.ImageUploader
 import java.time.Clock
 import java.time.Instant
 import java.util.UUID
@@ -48,6 +52,8 @@ data class UpdateRestaurantInput(
     val minOrder: Int?,
     val prepTimeMins: Int?,
     val enabled: Boolean?,
+    /** Admin only: hand the restaurant to another owner account. */
+    val ownerId: String? = null,
 )
 
 data class HourInput(
@@ -58,10 +64,45 @@ data class HourInput(
 
 class RestaurantService(
     private val restaurantRepository: RestaurantRepository,
+    private val imageUploader: ImageUploader? = null,
     private val clock: Clock = Clock.systemUTC(),
 ) {
-    suspend fun search(filter: RestaurantFilter, page: PageRequest): RestaurantPage =
-        restaurantRepository.search(filter, normalizePage(page))
+    /**
+     * Replaces the restaurant's cover image. Authorization runs before [readImage] is invoked, so a
+     * caller who may not manage the restaurant never gets their upload read or stored.
+     */
+    suspend fun replaceImage(actor: Actor, id: String, readImage: suspend (maxBytes: Long) -> ByteArray): Restaurant {
+        val uploader = imageUploader ?: throw IllegalStateException("Image storage is not configured")
+        val current = get(id)
+        actor.requireCanManage(current)
+        val url = uploader.replace("restaurants/$id", readImage(uploader.maxBytes), current.imageUrl)
+        return restaurantRepository.update(current.copy(imageUrl = url, updatedAt = Instant.now(clock)))
+    }
+
+    /**
+     * Public catalog search. Disabled restaurants ([RestaurantFilter.enabled] false or null = all)
+     * are visible to admins only.
+     */
+    suspend fun search(actor: Actor?, filter: RestaurantFilter, page: PageRequest): RestaurantPage {
+        if (filter.enabled != true) {
+            if (actor == null) throw UnauthorizedException("Sign in as an admin to list disabled restaurants")
+            if (actor.role != UserRole.ADMIN) throw ForbiddenException("Only admins can list disabled restaurants")
+        }
+        validateGeo(filter)
+        return restaurantRepository.search(filter, normalizePage(page))
+    }
+
+    private fun validateGeo(filter: RestaurantFilter) {
+        val errors = mutableMapOf<String, String>()
+        if ((filter.lat == null) != (filter.lng == null)) errors["lat"] = "lat and lng must be given together"
+        filter.lat?.let { if (it !in -90.0..90.0) errors["lat"] = "Must be between -90 and 90" }
+        filter.lng?.let { if (it !in -180.0..180.0) errors["lng"] = "Must be between -180 and 180" }
+        filter.radiusKm?.let {
+            if (filter.lat == null) errors["radiusKm"] = "radiusKm needs lat and lng"
+            if (it <= 0.0 || it > MAX_NEARBY_RADIUS_KM) errors["radiusKm"] = "Must be between 0 and $MAX_NEARBY_RADIUS_KM"
+        }
+        if (errors.isNotEmpty()) throw ValidationException("Invalid location filter", errors)
+    }
 
     suspend fun get(id: String): Restaurant =
         restaurantRepository.findById(id) ?: throw NotFoundException("Restaurant not found")
@@ -134,10 +175,16 @@ class RestaurantService(
         validateNonNegative(input.deliveryFee, "deliveryFee", errors)
         validateNonNegative(input.minOrder, "minOrder", errors)
         validateNonNegative(input.prepTimeMins, "prepTimeMins", errors)
+        val ownerId = input.ownerId?.trim()?.takeIf { it != current.ownerId }
+        if (ownerId != null) {
+            if (actor.role != UserRole.ADMIN) throw ForbiddenException("Only admins can change a restaurant's owner")
+            if (ownerId.isEmpty()) errors["ownerId"] = "Must not be blank"
+        }
         if (errors.isNotEmpty()) throw ValidationException("Restaurant is not valid", errors)
 
         return restaurantRepository.update(
             current.copy(
+                ownerId = ownerId ?: current.ownerId,
                 name = name,
                 description = if (input.description == null) current.description else input.description.trim().ifEmpty { null },
                 cuisines = cuisines,

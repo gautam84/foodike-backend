@@ -4,14 +4,15 @@ import com.example.foodike.common.exception.ConflictException
 import com.example.foodike.common.exception.DomainException
 import com.example.foodike.common.exception.ForbiddenException
 import com.example.foodike.common.exception.NotFoundException
+import com.example.foodike.common.exception.PayloadTooLargeException
 import com.example.foodike.common.exception.UnauthorizedException
 import com.example.foodike.common.exception.ValidationException
 import com.example.foodike.common.model.ErrorResponse
-import io.ktor.server.application.Application
-import io.ktor.server.application.install
-import io.ktor.server.application.ApplicationCall
-import io.ktor.server.application.log
 import io.ktor.http.HttpStatusCode
+import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
+import io.ktor.server.application.install
+import io.ktor.server.application.log
 import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.UnsupportedMediaTypeException
 import io.ktor.server.plugins.statuspages.StatusPages
@@ -29,11 +30,14 @@ fun Application.configureStatusPages() {
                 is ConflictException -> HttpStatusCode.Conflict
                 is UnauthorizedException -> HttpStatusCode.Unauthorized
                 is ForbiddenException -> HttpStatusCode.Forbidden
-                else -> HttpStatusCode.InternalServerError
+                is PayloadTooLargeException -> HttpStatusCode.PayloadTooLarge
             }
 
             val details = if (cause is ValidationException) cause.validationErrors else emptyMap()
-            call.respond(status, ErrorResponse(code = cause.code, message = cause.message ?: cause.code, details = details))
+            call.respond(
+                status,
+                ErrorResponse(code = cause.code, message = cause.message ?: cause.code, details = details)
+            )
         }
 
         exception<BadRequestException> { call: ApplicationCall, cause: BadRequestException ->
@@ -63,7 +67,10 @@ fun Application.configureStatusPages() {
         }
 
         status(HttpStatusCode.MethodNotAllowed) { call, status ->
-            call.respond(status, ErrorResponse(code = "METHOD_NOT_ALLOWED", message = "Method not allowed for this resource"))
+            call.respond(
+                status,
+                ErrorResponse(code = "METHOD_NOT_ALLOWED", message = "Method not allowed for this resource")
+            )
         }
 
         status(HttpStatusCode.UnsupportedMediaType) { call, status ->

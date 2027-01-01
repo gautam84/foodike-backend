@@ -1,5 +1,6 @@
 package com.example.foodike.notification.api.dto
 
+import com.example.foodike.notification.domain.model.DevicePlatform
 import com.example.foodike.notification.domain.model.Notification
 import com.example.foodike.notification.domain.model.NotificationChannel
 import com.example.foodike.notification.domain.model.NotificationStatus
@@ -35,3 +36,14 @@ data class NotificationResponse(
             )
     }
 }
+
+@Serializable
+data class RegisterDeviceRequest(
+    val token: String,
+    val platform: DevicePlatform,
+)
+
+@Serializable
+data class UnreadCountResponse(
+    val count: Long,
+)

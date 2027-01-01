@@ -4,63 +4,34 @@ import com.example.foodike.auth.JwtConfig
 import com.example.foodike.auth.JwtService
 import com.example.foodike.auth.installJwtAuthentication
 import com.example.foodike.di.serviceModules
+import com.example.foodike.notification.infrastructure.dispatch.PushConfig
+import com.example.foodike.payment.infrastructure.gateway.RazorpayConfig
 import com.example.foodike.persistence.DatabaseConfig
 import com.example.foodike.persistence.DatabaseFactory
-import com.example.foodike.persistence.initializeSchema
-import com.example.foodike.notification.infrastructure.persistence.NotificationsTable
-import com.example.foodike.order.infrastructure.persistence.CartItemsTable
-import com.example.foodike.order.infrastructure.persistence.CartsTable
-import com.example.foodike.order.infrastructure.persistence.OrderItemsTable
-import com.example.foodike.order.infrastructure.persistence.OrdersTable
-import com.example.foodike.payment.infrastructure.gateway.RazorpayConfig
-import com.example.foodike.payment.infrastructure.persistence.PaymentsTable
-import com.example.foodike.restaurant.infrastructure.persistence.MenuCategoriesTable
-import com.example.foodike.restaurant.infrastructure.persistence.MenuItemsTable
-import com.example.foodike.restaurant.infrastructure.persistence.RestaurantHoursTable
-import com.example.foodike.restaurant.infrastructure.persistence.RestaurantsTable
-import com.example.foodike.restaurant.infrastructure.persistence.ReviewsTable
-import com.example.foodike.tracking.infrastructure.persistence.TrackingSessionsTable
+import com.example.foodike.persistence.runMigrations
+import com.example.foodike.storage.ImageUploader
+import com.example.foodike.storage.ObjectStorage
+import com.example.foodike.storage.StorageConfig
+import com.example.foodike.storage.createObjectStorage
 import com.example.foodike.user.domain.service.AuthProperties
 import com.example.foodike.user.infrastructure.auth.GoogleSsoConfig
 import com.example.foodike.user.infrastructure.auth.OtpProviderConfig
-import com.example.foodike.user.infrastructure.persistence.AddressesTable
-import com.example.foodike.user.infrastructure.persistence.RefreshTokensTable
-import com.example.foodike.user.infrastructure.persistence.SsoIdentitiesTable
-import com.example.foodike.user.infrastructure.persistence.UsersTable
-import io.lettuce.core.RedisClient
-import io.lettuce.core.api.StatefulRedisConnection
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
+import io.lettuce.core.RedisClient
+import io.lettuce.core.api.StatefulRedisConnection
 import org.jetbrains.exposed.sql.Database
+import org.koin.dsl.module
 import org.koin.ktor.plugin.Koin
 import org.koin.logger.slf4jLogger
-import org.koin.dsl.module
-import java.time.Duration
 import org.slf4j.LoggerFactory
+import java.time.Duration
 
 fun Application.configureInfrastructure() {
     val logger = LoggerFactory.getLogger("InfraConfig")
 
     val database = initializeDatabase()
     val redisResources = initializeRedis(logger)
-    initializeSchema(
-        UsersTable,
-        RefreshTokensTable,
-        SsoIdentitiesTable,
-        AddressesTable,
-        RestaurantsTable,
-        RestaurantHoursTable,
-        MenuCategoriesTable,
-        MenuItemsTable,
-        ReviewsTable,
-        CartsTable,
-        CartItemsTable,
-        OrdersTable,
-        OrderItemsTable,
-        NotificationsTable,
-        TrackingSessionsTable,
-        PaymentsTable,
-    )
 
     installDependencyInjection(database, redisResources)
     registerShutdownHooks(redisResources)
@@ -79,7 +50,10 @@ private fun Application.initializeDatabase(): Database {
         password = configValue("database.password"),
         maximumPoolSize = configValue("database.maximumPoolSize").toInt(),
     )
-    return DatabaseFactory.create(databaseConfig)
+    val dataSource = DatabaseFactory.createDataSource(databaseConfig)
+    val applied = runMigrations(dataSource)
+    LoggerFactory.getLogger("InfraConfig").info("Database ready ({} migrations applied)", applied)
+    return Database.connect(dataSource)
 }
 
 private fun Application.initializeRedis(logger: org.slf4j.Logger): RedisResources? {
@@ -111,6 +85,9 @@ private fun Application.installDependencyInjection(database: Database, redisReso
         maxOtpVerifyFailures = configValue("auth.otp.verifyFailureLimit").toInt(),
         otpVerifyWindow = Duration.ofSeconds(configValue("auth.otp.verifyWindowSeconds").toLong()),
         otpBlockDuration = Duration.ofSeconds(configValue("auth.otp.blockDurationSeconds").toLong()),
+        adminPhones = configValue(
+            "auth.adminPhones"
+        ).split(',').map { it.trim().replace(" ", "") }.filter { it.isNotEmpty() }.toSet(),
     )
     val otpProviderConfig = OtpProviderConfig(
         provider = configValue("auth.otp.provider"),
@@ -127,6 +104,13 @@ private fun Application.installDependencyInjection(database: Database, redisReso
         keyId = configValue("payments.razorpay.keyId"),
         keySecret = configValue("payments.razorpay.keySecret"),
     )
+    val pushConfig = PushConfig(
+        provider = configValue("notifications.push.provider"),
+        fcmCredentialsFile = configValue("notifications.push.fcm.credentialsFile"),
+        fcmProjectId = configValue("notifications.push.fcm.projectId"),
+    )
+
+    val storageConfig = storageConfig()
 
     install(Koin) {
         slf4jLogger()
@@ -140,6 +124,10 @@ private fun Application.installDependencyInjection(database: Database, redisReso
                     single { otpProviderConfig }
                     single { googleSsoConfig }
                     single { razorpayConfig }
+                    single { pushConfig }
+                    single { storageConfig }
+                    single<ObjectStorage> { createObjectStorage(storageConfig) }
+                    single { ImageUploader(storage = get(), maxBytes = storageConfig.maxUploadBytes) }
                 } + listOfNotNull(
                     redisResources?.let { resources ->
                         module {
@@ -158,6 +146,18 @@ private fun Application.registerShutdownHooks(redisResources: RedisResources?) {
         redisResources?.client?.shutdown()
     }
 }
+
+internal fun Application.storageConfig(): StorageConfig = StorageConfig(
+    provider = configValue("storage.provider"),
+    localDir = configValue("storage.local.dir"),
+    publicBaseUrl = configValue("storage.publicBaseUrl"),
+    maxUploadBytes = configValue("storage.maxUploadBytes").toLong(),
+    s3Endpoint = configValue("storage.s3.endpoint"),
+    s3Region = configValue("storage.s3.region"),
+    s3Bucket = configValue("storage.s3.bucket"),
+    s3AccessKey = configValue("storage.s3.accessKey"),
+    s3SecretKey = configValue("storage.s3.secretKey"),
+)
 
 private fun Application.configValue(path: String): String =
     environment.config.property(path).getString()

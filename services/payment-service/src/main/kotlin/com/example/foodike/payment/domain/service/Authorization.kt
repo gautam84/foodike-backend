@@ -11,16 +11,20 @@ data class Actor(
 )
 
 /** Roles permitted to administer payments (e.g. issue refunds). */
-private val STAFF_ROLES = setOf(UserRole.RESTAURANT_OWNER, UserRole.ADMIN)
+/**
+ * Payments are between the customer and the platform: restaurant owners see order totals, never
+ * payment records, and only admins can issue refunds.
+ */
+private val STAFF_ROLES = setOf(UserRole.ADMIN)
 
-/** Caller must hold a staff role to administer a payment. */
+/** Caller must be an admin to administer a payment. */
 internal fun Actor.requireStaffRole() {
     if (role !in STAFF_ROLES) {
-        throw ForbiddenException("Requires restaurant owner or admin role")
+        throw ForbiddenException("Requires admin role")
     }
 }
 
-/** Caller must own [payment], or hold a staff role, to read it. */
+/** Caller must own [payment], or be an admin, to read it. */
 internal fun Actor.requireCanView(payment: Payment) {
     if (role in STAFF_ROLES) return
     if (payment.userId != userId) {

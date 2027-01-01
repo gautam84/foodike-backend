@@ -44,3 +44,6 @@ out/
 .vscode/
 .claude/
 .CLAUDE
+
+### Local media storage ###
+uploads/

@@ -1,8 +1,8 @@
 package com.example.foodike.tracking.domain.model
 
 import com.example.foodike.common.model.Location
-import java.time.Instant
 import kotlinx.serialization.Serializable
+import java.time.Instant
 
 @Serializable
 enum class DeliveryStatus {

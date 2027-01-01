@@ -1,8 +1,8 @@
 package com.example.foodike.restaurant.domain.model
 
 import com.example.foodike.common.model.Money
-import java.time.Instant
 import kotlinx.serialization.Serializable
+import java.time.Instant
 
 @Serializable
 data class Restaurant(

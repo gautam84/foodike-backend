@@ -29,7 +29,7 @@ WORKDIR /app
 RUN groupadd --system --gid 1001 foodike \
  && useradd  --system --uid 1001 --gid foodike --home-dir /app --shell /usr/sbin/nologin foodike
 
-COPY --from=build /workspace/app/build/libs/*-all.jar /app/app.jar
+COPY --from=build /workspace/app/build/libs/foodike.jar /app/app.jar
 
 USER foodike
 EXPOSE 8080

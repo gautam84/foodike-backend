@@ -16,7 +16,7 @@ val restaurantModule: Module = module {
     single<RestaurantRepository> { ExposedRestaurantRepository() }
     single<MenuRepository> { ExposedMenuRepository() }
     single<ReviewRepository> { ExposedReviewRepository() }
-    single { RestaurantService(restaurantRepository = get()) }
-    single { MenuService(menuRepository = get(), restaurantRepository = get()) }
+    single { RestaurantService(restaurantRepository = get(), imageUploader = getOrNull()) }
+    single { MenuService(menuRepository = get(), restaurantRepository = get(), imageUploader = getOrNull()) }
     single { ReviewService(reviewRepository = get(), restaurantRepository = get()) }
 }

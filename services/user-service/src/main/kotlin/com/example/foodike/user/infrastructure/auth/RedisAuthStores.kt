@@ -5,12 +5,12 @@ import com.example.foodike.user.domain.model.OtpRateLimitState
 import com.example.foodike.user.domain.port.OtpChallengeStore
 import com.example.foodike.user.domain.port.OtpRateLimitStore
 import io.lettuce.core.api.StatefulRedisConnection
-import java.time.Duration
-import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.time.Duration
+import java.time.Instant
 
 private const val OTP_KEY_PREFIX = "otp:"
 private const val OTP_RATE_KEY_PREFIX = "otp:rate:"

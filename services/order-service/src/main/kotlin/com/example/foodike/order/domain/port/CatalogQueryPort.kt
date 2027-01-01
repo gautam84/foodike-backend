@@ -23,6 +23,7 @@ data class MenuItemSnapshot(
 
 data class RestaurantSnapshot(
     val id: String,
+    val ownerId: String,
     val name: String,
     val deliveryFee: Int,
     val minOrder: Int,

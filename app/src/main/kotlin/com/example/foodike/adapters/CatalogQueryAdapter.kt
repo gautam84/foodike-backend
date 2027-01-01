@@ -31,6 +31,7 @@ class CatalogQueryAdapter(
         restaurantRepository.findById(restaurantId)?.let { restaurant ->
             RestaurantSnapshot(
                 id = restaurant.id,
+                ownerId = restaurant.ownerId,
                 name = restaurant.name,
                 deliveryFee = restaurant.deliveryFee,
                 minOrder = restaurant.minOrder,

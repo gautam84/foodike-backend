@@ -1,5 +1,7 @@
 package com.example.foodike.user.domain.port
 
+import com.example.foodike.auth.UserRole
+import com.example.foodike.common.model.PageRequest
 import com.example.foodike.user.domain.model.OtpChallenge
 import com.example.foodike.user.domain.model.OtpRateLimitState
 import com.example.foodike.user.domain.model.RefreshTokenRecord
@@ -17,6 +19,9 @@ interface UserRepository {
     suspend fun findByEmail(email: String): User?
 
     suspend fun save(user: User): User
+
+    /** Users ordered by creation time, optionally filtered by role. Returns the page and the total. */
+    suspend fun list(role: UserRole?, page: PageRequest): Pair<List<User>, Long>
 }
 
 interface OtpChallengeStore {

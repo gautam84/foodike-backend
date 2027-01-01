@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongMethod:OrderRoutes.kt$fun Route.registerOrderRoutes()</ID>
+    <ID>MagicNumber:OrderRoutes.kt$100</ID>
+    <ID>MagicNumber:OrderRoutes.kt$20</ID>
+    <ID>MagicNumber:OrderService.kt$OrderService$100</ID>
+  </CurrentIssues>
+</SmellBaseline>

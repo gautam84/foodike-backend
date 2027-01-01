@@ -14,6 +14,10 @@ interface OrderRepository {
     suspend fun create(order: Order): Order
     suspend fun findById(id: String): Order?
     suspend fun findByUser(userId: String, page: PageRequest): OrderPage
+    suspend fun findByRestaurant(restaurantId: String, status: OrderStatus?, page: PageRequest): OrderPage
+
+    /** Every order, newest first (admin console). */
+    suspend fun findAll(status: OrderStatus?, page: PageRequest): OrderPage
     suspend fun updateStatus(id: String, status: OrderStatus): Order?
 }
 

@@ -3,6 +3,7 @@ package com.example.foodike.user.domain.service
 import com.example.foodike.common.exception.ConflictException
 import com.example.foodike.common.exception.NotFoundException
 import com.example.foodike.common.exception.ValidationException
+import com.example.foodike.storage.ImageUploader
 import com.example.foodike.user.domain.model.SsoProvider
 import com.example.foodike.user.domain.model.User
 import com.example.foodike.user.domain.port.SsoIdentityRepository
@@ -17,7 +18,17 @@ data class UserProfileView(
 class UserProfileService(
     private val userRepository: UserRepository,
     private val ssoIdentityRepository: SsoIdentityRepository,
+    private val imageUploader: ImageUploader? = null,
 ) {
+    /** Stores an uploaded avatar and points the profile at it, deleting the avatar it replaces. */
+    suspend fun replaceAvatar(userId: String, readImage: suspend (maxBytes: Long) -> ByteArray): UserProfileView {
+        val uploader = imageUploader ?: throw IllegalStateException("Image storage is not configured")
+        val current = userRepository.findById(userId) ?: throw NotFoundException("User not found")
+        val url = uploader.replace("avatars/$userId", readImage(uploader.maxBytes), current.avatarUrl)
+        userRepository.save(current.copy(avatarUrl = url))
+        return getProfile(userId)
+    }
+
     suspend fun getProfile(userId: String): UserProfileView {
         val user = userRepository.findById(userId) ?: throw NotFoundException("User not found")
         val providers = ssoIdentityRepository.findByUserId(userId).map { it.provider }

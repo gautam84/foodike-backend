@@ -1,7 +1,7 @@
 package com.example.foodike.notification.domain.model
 
-import java.time.Instant
 import kotlinx.serialization.Serializable
+import java.time.Instant
 
 @Serializable
 enum class NotificationChannel {
@@ -15,6 +15,9 @@ enum class NotificationType {
     WELCOME,
     ORDER_PLACED,
     PAYMENT_VERIFIED,
+    ORDER_STATUS,
+    DELIVERY_STATUS,
+    NEW_ORDER,
     GENERIC,
 }
 
@@ -37,4 +40,23 @@ data class Notification(
     val read: Boolean = false,
     val createdAt: Instant,
     val sentAt: Instant? = null,
+    /** Key/value payload for the client (e.g. orderId) delivered with a push; not persisted. */
+    val data: Map<String, String> = emptyMap(),
+)
+
+@Serializable
+enum class DevicePlatform {
+    ANDROID,
+    IOS,
+    WEB,
+}
+
+/** A push registration token for one of a user's devices. */
+data class DeviceToken(
+    val id: String,
+    val userId: String,
+    val token: String,
+    val platform: DevicePlatform,
+    val createdAt: Instant,
+    val lastSeenAt: Instant,
 )

@@ -45,6 +45,14 @@ fun Route.registerTrackingRoutes() {
 
     authenticate("auth-jwt") {
         route("/track") {
+            get("/available") {
+                call.respond(trackingService.listAvailable(call.actor()).map(TrackingSessionResponse::from))
+            }
+
+            get("/mine") {
+                call.respond(trackingService.listMine(call.actor()).map(TrackingSessionResponse::from))
+            }
+
             get("/{orderId}") {
                 val actor = call.actor()
                 val orderId = call.requireOrderId()
@@ -83,7 +91,9 @@ fun Route.registerTrackingRoutes() {
                 val snapshot = try {
                     trackingService.getSession(call.actor(), orderId)
                 } catch (exception: DomainException) {
-                    return@webSocket close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, exception.message ?: "Forbidden"))
+                    return@webSocket close(
+                        CloseReason(CloseReason.Codes.VIOLATED_POLICY, exception.message ?: "Forbidden")
+                    )
                 }
                 send(Frame.Text(trackingJson.encodeToString(TrackingUpdateMessage.from(snapshot))))
 

@@ -42,6 +42,8 @@ data class UpdateRestaurantRequest(
     val minOrder: Int? = null,
     val prepTimeMins: Int? = null,
     val enabled: Boolean? = null,
+    /** Admin only: transfer the restaurant to another owner account. */
+    val ownerId: String? = null,
 )
 
 @Serializable
@@ -68,10 +70,13 @@ data class RestaurantResponse(
     val enabled: Boolean,
     val createdAt: String,
     val updatedAt: String,
+    /** Distance from the searched point, present only on location searches. */
+    val distanceKm: Double? = null,
 ) {
     companion object {
-        fun from(restaurant: Restaurant): RestaurantResponse =
+        fun from(restaurant: Restaurant, distanceKm: Double? = null): RestaurantResponse =
             RestaurantResponse(
+                distanceKm = distanceKm,
                 id = restaurant.id,
                 ownerId = restaurant.ownerId,
                 name = restaurant.name,

@@ -36,7 +36,8 @@ class TrackingTest {
 
         val ownerToken = mintToken("owner-${Random.nextLong()}", UserRole.RESTAURANT_OWNER)
         val customerToken = mintToken("customer-${Random.nextLong()}", UserRole.CUSTOMER)
-        val courierToken = mintToken("courier-${Random.nextLong()}", UserRole.DELIVERY)
+        val courierId = "courier-${Random.nextLong()}"
+        val courierToken = mintToken(courierId, UserRole.DELIVERY)
         val otherCustomerToken = mintToken("other-${Random.nextLong()}", UserRole.CUSTOMER)
 
         val (_, itemId) = seedRestaurantWithItem(ownerToken, deliveryFee = 0, minOrder = 0, price = 12000)
@@ -53,11 +54,11 @@ class TrackingTest {
         val tooEarly = pushLocation(courierToken, orderId, lat = 12.90, lng = 77.50)
         assertEquals(HttpStatusCode.Conflict, tooEarly.status, tooEarly.bodyAsText())
 
-        // Staff assigns a courier, moving the delivery to ASSIGNED.
+        // The courier claims the delivery, moving it to ASSIGNED.
         val assign = client.post("/api/v1/track/$orderId/courier") {
             contentType(ContentType.Application.Json)
             header(HttpHeaders.Authorization, "Bearer $courierToken")
-            setBody("""{"courierId":"courier-7"}""")
+            setBody("""{"courierId":"$courierId"}""")
         }
         assertEquals(HttpStatusCode.OK, assign.status, assign.bodyAsText())
         assertTrue(assign.bodyAsText().contains("\"ASSIGNED\""), assign.bodyAsText())

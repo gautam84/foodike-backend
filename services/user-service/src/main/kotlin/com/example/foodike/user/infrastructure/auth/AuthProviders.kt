@@ -2,6 +2,8 @@ package com.example.foodike.user.infrastructure.auth
 
 import com.example.foodike.common.exception.ValidationException
 import com.example.foodike.user.domain.port.OtpProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.net.URI
 import java.net.URLEncoder
 import java.net.http.HttpClient
@@ -9,8 +11,6 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.nio.charset.StandardCharsets
 import java.util.Base64
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 data class OtpProviderConfig(
     val provider: String = "console",

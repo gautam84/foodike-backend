@@ -7,6 +7,7 @@ import com.example.foodike.restaurant.domain.model.MenuCategory
 import com.example.foodike.restaurant.domain.model.MenuItem
 import com.example.foodike.restaurant.domain.port.MenuRepository
 import com.example.foodike.restaurant.domain.port.RestaurantRepository
+import com.example.foodike.storage.ImageUploader
 import java.time.Clock
 import java.time.Instant
 import java.util.UUID
@@ -44,8 +45,22 @@ data class UpdateItemInput(
 class MenuService(
     private val menuRepository: MenuRepository,
     private val restaurantRepository: RestaurantRepository,
+    private val imageUploader: ImageUploader? = null,
     private val clock: Clock = Clock.systemUTC(),
 ) {
+    /** Replaces a menu item's photo; authorization runs before the upload is read. */
+    suspend fun replaceItemImage(
+        actor: Actor,
+        itemId: String,
+        readImage: suspend (maxBytes: Long) -> ByteArray
+    ): MenuItem {
+        val uploader = imageUploader ?: throw IllegalStateException("Image storage is not configured")
+        val current = menuRepository.findItem(itemId) ?: throw NotFoundException("Menu item not found")
+        requireManager(actor, current.restaurantId)
+        val url = uploader.replace("menu-items/$itemId", readImage(uploader.maxBytes), current.imageUrl)
+        return menuRepository.updateItem(current.copy(imageUrl = url, updatedAt = Instant.now(clock)))
+    }
+
     suspend fun listMenu(restaurantId: String): List<MenuCategory> {
         restaurantRepository.findById(restaurantId) ?: throw NotFoundException("Restaurant not found")
         return menuRepository.findCategoriesWithItems(restaurantId)
