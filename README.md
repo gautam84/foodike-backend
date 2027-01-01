@@ -14,7 +14,7 @@ Backend for a food delivery app, written in Kotlin with Ktor. It covers phone si
 | **Tracking** | Couriers see open deliveries and claim them; location pings; live WebSocket feed for customers. Courier pick-up and hand-over move the order along |
 | **Notifications** | In-app inbox with unread count, FCM push to every registered device, with stale tokens pruned. Sends the owner "New order" and the customer every status change |
 | **Admin** | List users and change roles; bootstrap admins with `ADMIN_PHONES` |
-| **Ops** | `/health`, `/ready` (DB + Redis), Prometheus `/metrics`, Flyway migrations, per-client rate limiting, production config guard, OpenAPI docs at `/docs` |
+| **Ops** | `/health`, `/ready` (DB + Redis), Prometheus `/metrics`, optional Sentry error reporting, Flyway migrations, per-client rate limiting, production config guard, OpenAPI docs at `/docs` |
 
 ### Order lifecycle
 
@@ -57,12 +57,19 @@ DB_URL=jdbc:postgresql://localhost:5432/foodike DB_DRIVER=org.postgresql.Driver 
 
 Flyway applies the migrations in `shared/persistence/src/main/resources/db/migration` at startup.
 
-## Tests
+## Tests and checks
 
 ```bash
 ./gradlew test                                              # everything
 ./gradlew :tests:test --tests "*.OrderOwnershipTest"        # one class
+./gradlew detekt                                            # static analysis + ktlint formatting rules
+./gradlew detekt --auto-correct                             # fix formatting
 ```
+
+- **Detekt:** rules live in `config/detekt/detekt.yml`. Each module's existing findings are recorded in its `detekt-baseline.xml`, so new code must be clean. Don't add to a baseline to silence new findings.
+- **`ArchitectureTest`:** checks with ArchUnit that services never depend on each other, `shared/*` never depends on services, domain code stays free of Ktor, Exposed, Koin and adapters, and routes don't use repositories directly.
+- **CI:** both checks run on every PR. Dependabot opens weekly update PRs.
+- **JDK:** Gradle itself runs on JDK 17 (`gradle/gradle-daemon-jvm.properties`), matching CI and the server, because Detekt can't run on newer JDKs.
 
 The integration tests start the whole app with Ktor `testApplication`. The PostgreSQL migration test and the S3 test (Adobe S3Mock) use Testcontainers and are **skipped when Docker isn't running**. Set `FOODIKE_TEST_PG_URL`, `FOODIKE_TEST_PG_USER` and `FOODIKE_TEST_PG_PASSWORD` to run the PostgreSQL test against an existing database instead.
 
@@ -89,6 +96,8 @@ All settings live in `app/src/main/resources/application.yaml` as `${ENV_VAR:def
 | `CORS_ALLOWED_HOSTS` | `*` | Comma-separated browser origins, such as `https://admin.foodike.app` |
 | `RATE_LIMIT_PER_MINUTE` | `300` | Per client IP; an OTP send costs 20 |
 | `LOG_LEVEL` | `INFO` | |
+| `SENTRY_DSN` | | Set to report every ERROR log (unhandled exceptions included) to Sentry; empty disables |
+| `SENTRY_RELEASE` | | Release tag on Sentry events; set automatically on deploy |
 
 ## Deploy
 

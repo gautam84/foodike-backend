@@ -20,6 +20,10 @@ rm -f "$UPLOADED"
 PREVIOUS="$(readlink -f "$LINK" 2>/dev/null || true)"
 
 activate() {
+  # Tag Sentry events with the running release (read by the unit as an optional EnvironmentFile).
+  local sha; sha="$(basename "$1" .jar)"; sha="${sha#foodike-}"
+  printf 'SENTRY_RELEASE=%s\n' "$sha" > /etc/foodike/release.env
+  chmod 0644 /etc/foodike/release.env
   ln -sfn "$1" "$LINK.next"
   mv -Tf "$LINK.next" "$LINK"
   systemctl restart foodike

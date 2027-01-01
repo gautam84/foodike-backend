@@ -18,10 +18,14 @@ fun Application.verifyProductionConfig() {
             add("JWT_SECRET must be set to a random value of at least 32 characters (try: openssl rand -hex 32)")
         }
         if (!value("database.jdbcUrl").startsWith("jdbc:postgresql:")) {
-            add("DB_URL must point at PostgreSQL (jdbc:postgresql://...); the in-memory H2 default loses all data on restart")
+            add(
+                "DB_URL must point at PostgreSQL (jdbc:postgresql://...); the in-memory H2 default loses all data on restart"
+            )
         }
         if (value("storage.publicBaseUrl").contains("localhost")) {
-            add("STORAGE_PUBLIC_BASE_URL must be the public URL clients load images from, e.g. https://foodike.gautamhz.com/media")
+            add(
+                "STORAGE_PUBLIC_BASE_URL must be the public URL clients load images from, e.g. https://foodike.gautamhz.com/media"
+            )
         }
     }
     if (errors.isNotEmpty()) {
@@ -29,10 +33,18 @@ fun Application.verifyProductionConfig() {
     }
 
     val warnings = buildList {
-        if (value("auth.otp.provider") == "console") add("OTP_PROVIDER=console: OTPs are only written to the log; set OTP_PROVIDER=twilio")
-        if (value("payments.razorpay.mode") != "live") add("PAYMENTS_RAZORPAY_MODE is not 'live': payments are simulated")
-        if (value("auth.sso.google.mode") != "live") add("AUTH_SSO_GOOGLE_MODE is not 'live': Google sign-in accepts stub tokens")
-        if (value("notifications.push.provider") != "fcm") add("PUSH_PROVIDER is not 'fcm': push notifications are only logged")
+        if (value("auth.otp.provider") == "console") add(
+            "OTP_PROVIDER=console: OTPs are only written to the log; set OTP_PROVIDER=twilio"
+        )
+        if (value("payments.razorpay.mode") != "live") add(
+            "PAYMENTS_RAZORPAY_MODE is not 'live': payments are simulated"
+        )
+        if (value("auth.sso.google.mode") != "live") add(
+            "AUTH_SSO_GOOGLE_MODE is not 'live': Google sign-in accepts stub tokens"
+        )
+        if (value("notifications.push.provider") != "fcm") add(
+            "PUSH_PROVIDER is not 'fcm': push notifications are only logged"
+        )
     }
     warnings.forEach { log.warn("Production config: {}", it) }
 }

@@ -70,6 +70,8 @@ dependencies {
     implementation(libs.ktor.server.swagger)
     implementation(libs.ktor.server.config.yaml)
     implementation(libs.logback.classic)
+    implementation(libs.sentry)
+    implementation(libs.sentry.logback)
     implementation(libs.lettuce.core)
     implementation(libs.ktor.server.metrics.micrometer)
     implementation(libs.ktor.server.rate.limit)

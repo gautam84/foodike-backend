@@ -20,6 +20,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Run a specific test class
 ./gradlew :tests:test --tests "com.example.foodike.integration.ApplicationModuleTest"
 
+# Static analysis (detekt + ktlint rules) — CI fails on new findings
+./gradlew detekt
+./gradlew detekt --auto-correct   # fix formatting
+
 # Run a specific test method
 ./gradlew :tests:test --tests "com.example.foodike.integration.ApplicationModuleTest.otpAuthFlowIssuesRotatesAndRevokesTokens"
 ```
@@ -38,7 +42,15 @@ Modular monolith — Kotlin/Ktor with hexagonal (ports & adapters) per service. 
 
 ### Critical Dependency Rule
 
-Service modules depend only on `shared/` — **never on each other**. Cross-service data flows through port interfaces (in domain layer) or the EventBus.
+Service modules depend only on `shared/` — **never on each other**. Cross-service data flows through port interfaces (in domain layer) or the EventBus. `ArchitectureTest` (ArchUnit) enforces this, plus:
+- a service's `domain/` must not import Ktor, Exposed, Koin, Lettuce, MinIO or its own `infrastructure/`, `api/` or `di/`;
+- `api/` must not import `infrastructure/`.
+
+Fix violations by adding a port; don't weaken the rule.
+
+### Static analysis
+
+Detekt uses `config/detekt/detekt.yml` plus a per-module `detekt-baseline.xml` of findings that existed before it was adopted. New code must pass without new baseline entries. Gradle runs on JDK 17 (`gradle/gradle-daemon-jvm.properties`), because Detekt 1.23 cannot run on newer JDKs.
 
 ### Configuration
 
@@ -75,3 +87,7 @@ Ownership checks live in each service's domain layer, not in the routes:
 - ADMIN can do everything.
 
 Upload endpoints check authorization **before** reading the request body.
+
+### Error reporting
+
+`app/plugins/ErrorReporting.kt` forwards every ERROR-level log to Sentry when `SENTRY_DSN` is set. To report a failure, log it at ERROR with its exception; don't call Sentry directly.

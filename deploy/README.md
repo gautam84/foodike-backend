@@ -75,6 +75,7 @@ Each provider defaults to a safe development mode. In production the app logs a 
 | Google sign-in | `AUTH_SSO_GOOGLE_MODE=live`, `GOOGLE_OAUTH_CLIENT_ID` | Google Cloud console → Credentials |
 | Payments | `PAYMENTS_RAZORPAY_MODE=live`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Razorpay dashboard → API keys (test keys first) |
 | Push | `PUSH_PROVIDER=fcm`, `FIREBASE_PROJECT_ID`; service account JSON at `/etc/foodike/firebase.json` (`root:foodike`, `0640`) | Firebase console → Project settings → Service accounts → Generate key |
+| Error reporting | `SENTRY_DSN` (the release tag is set automatically on each deploy) | sentry.io → Project settings → Client Keys (free tier is enough) |
 | Images in a bucket | `STORAGE_PROVIDER=s3`, `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `STORAGE_PUBLIC_BASE_URL` | AWS / Oracle Object Storage (Customer Secret Keys) / Cloudflare R2 |
 
 ## Operations

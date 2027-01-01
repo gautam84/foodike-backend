@@ -11,6 +11,12 @@ app:
   # Comma-separated browser origins allowed by CORS, e.g. "https://admin.foodike.app"; "*" allows any.
   corsHosts: "${CORS_ALLOWED_HOSTS:*}"
 
+sentry:
+  # Error reporting. Empty disables it. Every ERROR log (unhandled exceptions included) becomes a Sentry event.
+  dsn: "${SENTRY_DSN:}"
+  # Optional release tag shown in Sentry, e.g. the deployed git sha.
+  release: "${SENTRY_RELEASE:}"
+
 rateLimit:
   # Per-client token bucket refilled every minute; an OTP send costs 20 tokens, other calls 1.
   requestsPerMinute: "${RATE_LIMIT_PER_MINUTE:300}"
