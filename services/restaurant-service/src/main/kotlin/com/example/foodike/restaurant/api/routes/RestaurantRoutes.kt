@@ -59,9 +59,11 @@ fun Route.registerRestaurantRoutes() {
     val reviewService by inject<ReviewService>()
 
     route("/restaurants") {
-        // Public catalog reads
-        get {
-            call.respond(searchRestaurants(restaurantService))
+        // Public catalog reads. Optional auth: admins may also list disabled restaurants.
+        authenticate("auth-jwt", optional = true) {
+            get {
+                call.respond(searchRestaurants(restaurantService))
+            }
         }
 
         get("/{id}") {
@@ -162,8 +164,10 @@ fun Route.registerRestaurantRoutes() {
 
     // Public search endpoint (alias of GET /restaurants)
     route("/search") {
-        get {
-            call.respond(searchRestaurants(restaurantService))
+        authenticate("auth-jwt", optional = true) {
+            get {
+                call.respond(searchRestaurants(restaurantService))
+            }
         }
     }
 
@@ -232,7 +236,13 @@ private suspend fun RoutingContext.searchRestaurants(
     val params = call.request.queryParameters
     val page = params["page"]?.toIntOrNull() ?: 1
     val size = params["size"]?.toIntOrNull() ?: 20
-    val enabled = params["enabled"]?.toBooleanStrictOrNull() ?: true
+    // true (default) = live catalog; false = disabled only; all = both. Anything but true is admin-only.
+    val enabled = when (params["enabled"]?.lowercase()) {
+        null, "true" -> true
+        "false" -> false
+        "all" -> null
+        else -> throw ValidationException("Invalid enabled filter", mapOf("enabled" to "Use true, false or all"))
+    }
     val filter = RestaurantFilter(
         query = params["q"],
         cuisine = params["cuisine"],
@@ -242,7 +252,8 @@ private suspend fun RoutingContext.searchRestaurants(
         lng = params.doubleOrNull("lng"),
         radiusKm = params.doubleOrNull("radiusKm"),
     )
-    val result = restaurantService.search(filter, PageRequest(page = page, size = size))
+    val actor = call.principal<UserPrincipal>()?.let { Actor(userId = it.userId, role = it.role) }
+    val result = restaurantService.search(actor, filter, PageRequest(page = page, size = size))
     val effectiveSize = size.coerceIn(1, 100)
     val totalPages = if (result.total == 0L) 0 else ceil(result.total.toDouble() / effectiveSize).toInt()
     return PaginatedResponse(
@@ -310,6 +321,7 @@ private fun UpdateRestaurantRequest.toInput() = UpdateRestaurantInput(
     minOrder = minOrder,
     prepTimeMins = prepTimeMins,
     enabled = enabled,
+    ownerId = ownerId,
 )
 
 private fun CreateItemRequest.toInput() = CreateItemInput(

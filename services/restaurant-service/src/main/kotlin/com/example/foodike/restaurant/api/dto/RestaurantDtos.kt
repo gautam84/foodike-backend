@@ -42,6 +42,8 @@ data class UpdateRestaurantRequest(
     val minOrder: Int? = null,
     val prepTimeMins: Int? = null,
     val enabled: Boolean? = null,
+    /** Admin only: transfer the restaurant to another owner account. */
+    val ownerId: String? = null,
 )
 
 @Serializable

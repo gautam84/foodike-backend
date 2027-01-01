@@ -1,6 +1,9 @@
 package com.example.foodike.restaurant.domain.service
 
+import com.example.foodike.auth.UserRole
+import com.example.foodike.common.exception.ForbiddenException
 import com.example.foodike.common.exception.NotFoundException
+import com.example.foodike.common.exception.UnauthorizedException
 import com.example.foodike.common.exception.ValidationException
 import com.example.foodike.common.model.PageRequest
 import com.example.foodike.restaurant.domain.model.Restaurant
@@ -49,6 +52,8 @@ data class UpdateRestaurantInput(
     val minOrder: Int?,
     val prepTimeMins: Int?,
     val enabled: Boolean?,
+    /** Admin only: hand the restaurant to another owner account. */
+    val ownerId: String? = null,
 )
 
 data class HourInput(
@@ -74,7 +79,15 @@ class RestaurantService(
         return restaurantRepository.update(current.copy(imageUrl = url, updatedAt = Instant.now(clock)))
     }
 
-    suspend fun search(filter: RestaurantFilter, page: PageRequest): RestaurantPage {
+    /**
+     * Public catalog search. Disabled restaurants ([RestaurantFilter.enabled] false or null = all)
+     * are visible to admins only.
+     */
+    suspend fun search(actor: Actor?, filter: RestaurantFilter, page: PageRequest): RestaurantPage {
+        if (filter.enabled != true) {
+            if (actor == null) throw UnauthorizedException("Sign in as an admin to list disabled restaurants")
+            if (actor.role != UserRole.ADMIN) throw ForbiddenException("Only admins can list disabled restaurants")
+        }
         validateGeo(filter)
         return restaurantRepository.search(filter, normalizePage(page))
     }
@@ -162,10 +175,16 @@ class RestaurantService(
         validateNonNegative(input.deliveryFee, "deliveryFee", errors)
         validateNonNegative(input.minOrder, "minOrder", errors)
         validateNonNegative(input.prepTimeMins, "prepTimeMins", errors)
+        val ownerId = input.ownerId?.trim()?.takeIf { it != current.ownerId }
+        if (ownerId != null) {
+            if (actor.role != UserRole.ADMIN) throw ForbiddenException("Only admins can change a restaurant's owner")
+            if (ownerId.isEmpty()) errors["ownerId"] = "Must not be blank"
+        }
         if (errors.isNotEmpty()) throw ValidationException("Restaurant is not valid", errors)
 
         return restaurantRepository.update(
             current.copy(
+                ownerId = ownerId ?: current.ownerId,
                 name = name,
                 description = if (input.description == null) current.description else input.description.trim().ifEmpty { null },
                 cuisines = cuisines,

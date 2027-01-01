@@ -552,6 +552,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RestaurantPage'
+        '401':
+          description: enabled=false|all without a token
+        '403':
+          description: enabled=false|all by a non-admin
       operationId: searchRestaurants
       description: With `lat` and `lng`, results are limited to `radiusKm` (default 10, max 50), ordered nearest first, and
         each includes `distanceKm`. Otherwise they are ordered by rating.
@@ -587,10 +591,18 @@ paths:
         in: query
         required: false
         schema:
-          type: boolean
-          default: true
+          type: string
+          enum:
+          - 'true'
+          - 'false'
+          - all
+          default: 'true'
+        description: '`true` = live catalog (public). `false` (disabled only) and `all` require an ADMIN bearer token.'
       - *id008
       - *id009
+      security:
+      - {}
+      - bearerAuth: []
     post:
       summary: Create restaurant (owner/admin)
       tags:
@@ -1672,6 +1684,46 @@ paths:
         in: path
         required: true
         schema: *id006
+  /api/v1/admin/orders:
+    get:
+      summary: All orders across restaurants (admin)
+      tags:
+      - Admin
+      operationId: adminListOrders
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/OrderStatus'
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 1
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 20
+          maximum: 100
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+        '400':
+          description: Unknown status
+        '401':
+          description: Missing or invalid token
+        '403':
+          description: Not an admin
 components:
   securitySchemes:
     bearerAuth:
@@ -2130,6 +2182,10 @@ components:
         prepTimeMins: *id015
         enabled:
           type: boolean
+        ownerId:
+          type: string
+          description: 'Admin only: transfer the restaurant to another owner account (the user should have the RESTAURANT_OWNER
+            role).'
     RestaurantResponse:
       type: object
       properties:
@@ -2197,7 +2253,9 @@ components:
       properties:
         dayOfWeek:
           type: integer
-          description: 1 = Monday … 7 = Sunday
+          minimum: 0
+          maximum: 6
+          description: 0 = Sunday … 6 = Saturday (JavaScript Date.getDay numbering)
         opensAt:
           type: integer
           description: Minutes after midnight

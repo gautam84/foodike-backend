@@ -1,5 +1,6 @@
 package com.example.foodike.order.domain.service
 
+import com.example.foodike.auth.UserRole
 import com.example.foodike.common.exception.ConflictException
 import com.example.foodike.common.exception.ForbiddenException
 import com.example.foodike.common.exception.NotFoundException
@@ -118,6 +119,12 @@ class OrderService(
         val restaurant = catalog.findRestaurant(restaurantId) ?: throw NotFoundException("Restaurant not found")
         actor.requireCanManageRestaurant(restaurant.ownerId)
         return orderRepository.findByRestaurant(restaurantId, status, normalizePage(page))
+    }
+
+    /** All orders across restaurants, for the admin console. */
+    suspend fun listAll(actor: Actor, status: OrderStatus?, page: PageRequest): OrderPage {
+        if (actor.role != UserRole.ADMIN) throw ForbiddenException("Requires admin role")
+        return orderRepository.findAll(status, normalizePage(page))
     }
 
     suspend fun cancel(userId: String, orderId: String): Order {

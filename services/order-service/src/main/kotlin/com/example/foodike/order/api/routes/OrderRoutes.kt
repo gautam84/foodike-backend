@@ -102,15 +102,22 @@ fun Route.registerOrderRoutes() {
             }
         }
 
+        // Every order across restaurants (admin console).
+        get("/admin/orders") {
+            val actor = call.actor()
+            val params = call.request.queryParameters
+            val page = params["page"]?.toIntOrNull() ?: 1
+            val size = params["size"]?.toIntOrNull() ?: 20
+            val result = orderService.listAll(actor, params.orderStatus(), PageRequest(page = page, size = size))
+            call.respond(result.toResponse(page, size))
+        }
+
         // A restaurant's incoming-order queue for its owner (or an admin).
         get("/restaurants/{restaurantId}/orders") {
             val actor = call.actor()
             val restaurantId = call.parameters["restaurantId"] ?: throw ValidationException("Restaurant id required")
             val params = call.request.queryParameters
-            val status = params["status"]?.let { raw ->
-                OrderStatus.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
-                    ?: throw ValidationException("Unknown status", mapOf("status" to "Supported: ${OrderStatus.entries.joinToString()}"))
-            }
+            val status = params.orderStatus()
             val page = params["page"]?.toIntOrNull() ?: 1
             val size = params["size"]?.toIntOrNull() ?: 20
             val result = orderService.listRestaurantOrders(
@@ -156,4 +163,9 @@ private fun ApplicationCall.requirePrincipal(): UserPrincipal =
 private fun ApplicationCall.actor(): Actor {
     val principal = requirePrincipal()
     return Actor(userId = principal.userId, role = principal.role)
+}
+
+private fun io.ktor.http.Parameters.orderStatus(): OrderStatus? = this["status"]?.let { raw ->
+    OrderStatus.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
+        ?: throw ValidationException("Unknown status", mapOf("status" to "Supported: ${OrderStatus.entries.joinToString()}"))
 }
