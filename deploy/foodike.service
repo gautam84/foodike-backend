@@ -1,0 +1,28 @@
+[Unit]
+Description=Foodike backend
+After=network-online.target postgresql.service redis-server.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=foodike
+Group=foodike
+WorkingDirectory=/opt/foodike
+EnvironmentFile=/etc/foodike/foodike.env
+# Sized for a 1 GB VPS: ~200 MB resident at idle.
+ExecStart=/usr/bin/java -Xms128m -Xmx384m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -jar /opt/foodike/app.jar
+SuccessExitStatus=143
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+
+# Hardening: the app only writes uploaded images.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/foodike
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

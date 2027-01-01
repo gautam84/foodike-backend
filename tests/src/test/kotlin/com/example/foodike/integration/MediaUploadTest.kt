@@ -13,6 +13,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.testing.ApplicationTestBuilder
 import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -39,6 +40,9 @@ class MediaUploadTest {
         assertEquals(HttpStatusCode.OK, first.status, first.bodyAsText())
         val firstUrl = jsonString(first.bodyAsText(), "imageUrl")
         assertTrue(firstUrl.startsWith("http://localhost/media/menu-items/$itemId/") && firstUrl.endsWith(".png"), firstUrl)
+
+        val stored = uploadDir.resolve(firstUrl.removePrefix("http://localhost/media/")).toPath()
+        assertEquals("rw-r--r--", PosixFilePermissions.toString(Files.getPosixFilePermissions(stored)), "Caddy must be able to read media")
 
         val served = client.get(firstUrl.removePrefix("http://localhost"))
         assertEquals(HttpStatusCode.OK, served.status)

@@ -4,9 +4,11 @@ import io.minio.MinioClient
 import io.minio.PutObjectArgs
 import io.minio.RemoveObjectArgs
 import java.io.ByteArrayInputStream
+import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.PosixFilePermissions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -78,6 +80,10 @@ class LocalDiskStorage(
             // Write then move, so a reader never sees a half-written file.
             val temp = Files.createTempFile(target.parent, ".upload", ".tmp")
             Files.write(temp, bytes)
+            // Temp files are created 0600; media must be readable by the web server (Caddy) too.
+            if (FileSystems.getDefault().supportedFileAttributeViews().contains("posix")) {
+                Files.setPosixFilePermissions(temp, PosixFilePermissions.fromString("rw-r--r--"))
+            }
             Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         }
         return "$baseUrl/$key"
