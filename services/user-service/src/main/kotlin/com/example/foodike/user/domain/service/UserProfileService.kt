@@ -3,10 +3,10 @@ package com.example.foodike.user.domain.service
 import com.example.foodike.common.exception.ConflictException
 import com.example.foodike.common.exception.NotFoundException
 import com.example.foodike.common.exception.ValidationException
+import com.example.foodike.storage.ImageUploader
 import com.example.foodike.user.domain.model.SsoProvider
 import com.example.foodike.user.domain.model.User
 import com.example.foodike.user.domain.port.SsoIdentityRepository
-import com.example.foodike.storage.ImageUploader
 import com.example.foodike.user.domain.port.UserRepository
 import java.net.URI
 

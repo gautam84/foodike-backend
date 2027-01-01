@@ -5,12 +5,6 @@ import com.example.foodike.notification.domain.port.PushMessage
 import com.example.foodike.notification.domain.port.PushResult
 import com.google.auth.oauth2.GoogleCredentials
 import com.google.auth.oauth2.ServiceAccountCredentials
-import java.io.File
-import java.net.URI
-import java.net.http.HttpClient
-import java.net.http.HttpRequest
-import java.net.http.HttpResponse
-import java.time.Duration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.withContext
@@ -18,6 +12,12 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import org.slf4j.LoggerFactory
+import java.io.File
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.time.Duration
 
 /** Push configuration read from `notifications.push.*`. */
 data class PushConfig(
@@ -46,7 +46,9 @@ fun createPushGateway(config: PushConfig): PushGateway =
                 accessToken = {
                     withContext(Dispatchers.IO) {
                         credentials.refreshIfExpired()
-                        checkNotNull(credentials.accessToken) { "Firebase credentials returned no access token" }.tokenValue
+                        checkNotNull(
+                            credentials.accessToken
+                        ) { "Firebase credentials returned no access token" }.tokenValue
                     }
                 },
             )

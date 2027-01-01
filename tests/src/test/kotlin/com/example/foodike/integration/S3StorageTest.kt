@@ -58,14 +58,22 @@ class S3StorageTest {
                 assertEquals("https://cdn.example.com/media/menu-items/i-1/photo.png", url)
                 assertEquals("menu-items/i-1/photo.png", storage.keyForUrl(url))
 
-                val stat = admin.statObject(StatObjectArgs.builder().bucket("media").`object`("menu-items/i-1/photo.png").build())
+                val stat = admin.statObject(
+                    StatObjectArgs.builder().bucket("media").`object`("menu-items/i-1/photo.png").build()
+                )
                 assertEquals("image/png", stat.contentType())
-                val stored = admin.getObject(GetObjectArgs.builder().bucket("media").`object`("menu-items/i-1/photo.png").build()).use { it.readAllBytes() }
+                val stored = admin.getObject(
+                    GetObjectArgs.builder().bucket("media").`object`("menu-items/i-1/photo.png").build()
+                ).use {
+                    it.readAllBytes()
+                }
                 assertContentEquals(bytes, stored)
 
                 storage.delete("menu-items/i-1/photo.png")
                 assertFailsWith<ErrorResponseException> {
-                    admin.statObject(StatObjectArgs.builder().bucket("media").`object`("menu-items/i-1/photo.png").build())
+                    admin.statObject(
+                        StatObjectArgs.builder().bucket("media").`object`("menu-items/i-1/photo.png").build()
+                    )
                 }
             }
     }

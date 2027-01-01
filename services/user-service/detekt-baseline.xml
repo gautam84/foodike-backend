@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>CyclomaticComplexMethod:AddressService.kt$AddressService$suspend fun update(userId: String, addressId: String, input: UpdateAddressInput): Address</ID>
+    <ID>CyclomaticComplexMethod:UserRoutes.kt$fun Route.registerUserRoutes()</ID>
+    <ID>LongMethod:UserRoutes.kt$fun Route.registerUserRoutes()</ID>
+    <ID>MagicNumber:AddressService.kt$AddressService$100</ID>
+    <ID>MagicNumber:AddressService.kt$AddressService$180.0</ID>
+    <ID>MagicNumber:AddressService.kt$AddressService$255</ID>
+    <ID>MagicNumber:AddressService.kt$AddressService$50</ID>
+    <ID>MagicNumber:AddressService.kt$AddressService$90.0</ID>
+    <ID>MagicNumber:AdminRoutes.kt$100</ID>
+    <ID>MagicNumber:AdminRoutes.kt$20</ID>
+    <ID>MagicNumber:AdminService.kt$AdminService$100</ID>
+    <ID>MagicNumber:AuthService.kt$AuthProperties$10</ID>
+    <ID>MagicNumber:AuthService.kt$AuthProperties$15</ID>
+    <ID>MagicNumber:AuthService.kt$AuthProperties$5</ID>
+    <ID>MagicNumber:AuthService.kt$AuthService$10</ID>
+    <ID>MagicNumber:AuthService.kt$AuthService$12</ID>
+    <ID>MagicNumber:UserProfileService.kt$UserProfileService$100</ID>
+    <ID>MagicNumber:UserProfileService.kt$UserProfileService$2048</ID>
+    <ID>SwallowedException:GoogleIdTokenVerifierImpl.kt$GoogleIdTokenVerifierImpl$ex: Exception</ID>
+    <ID>UseCheckOrError:GoogleIdTokenVerifierImpl.kt$GoogleIdTokenVerifierImpl$throw IllegalStateException( "GOOGLE_OAUTH_CLIENT_ID must be set when AUTH_SSO_GOOGLE_MODE=real", )</ID>
+    <ID>UseCheckOrError:UserProfileService.kt$UserProfileService$throw IllegalStateException("Image storage is not configured")</ID>
+  </CurrentIssues>
+</SmellBaseline>

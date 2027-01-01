@@ -25,8 +25,10 @@ interface DeviceTokenRepository {
     /** Registers [token] for [userId]; a token already registered (to anyone) moves to this user. */
     suspend fun register(userId: String, token: String, platform: DevicePlatform): DeviceToken
     suspend fun findByUser(userId: String): List<DeviceToken>
+
     /** Removes [token] if it belongs to [userId]; returns false when no such registration exists. */
     suspend fun remove(userId: String, token: String): Boolean
+
     /** Drops a token the push provider reported as no longer valid, whoever owns it. */
     suspend fun removeToken(token: String)
 }

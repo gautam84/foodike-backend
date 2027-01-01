@@ -4,6 +4,8 @@ import com.example.foodike.auth.JwtConfig
 import com.example.foodike.auth.JwtService
 import com.example.foodike.auth.installJwtAuthentication
 import com.example.foodike.di.serviceModules
+import com.example.foodike.notification.infrastructure.dispatch.PushConfig
+import com.example.foodike.payment.infrastructure.gateway.RazorpayConfig
 import com.example.foodike.persistence.DatabaseConfig
 import com.example.foodike.persistence.DatabaseFactory
 import com.example.foodike.persistence.runMigrations
@@ -11,21 +13,19 @@ import com.example.foodike.storage.ImageUploader
 import com.example.foodike.storage.ObjectStorage
 import com.example.foodike.storage.StorageConfig
 import com.example.foodike.storage.createObjectStorage
-import com.example.foodike.notification.infrastructure.dispatch.PushConfig
-import com.example.foodike.payment.infrastructure.gateway.RazorpayConfig
 import com.example.foodike.user.domain.service.AuthProperties
 import com.example.foodike.user.infrastructure.auth.GoogleSsoConfig
 import com.example.foodike.user.infrastructure.auth.OtpProviderConfig
-import io.lettuce.core.RedisClient
-import io.lettuce.core.api.StatefulRedisConnection
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
+import io.lettuce.core.RedisClient
+import io.lettuce.core.api.StatefulRedisConnection
 import org.jetbrains.exposed.sql.Database
+import org.koin.dsl.module
 import org.koin.ktor.plugin.Koin
 import org.koin.logger.slf4jLogger
-import org.koin.dsl.module
-import java.time.Duration
 import org.slf4j.LoggerFactory
+import java.time.Duration
 
 fun Application.configureInfrastructure() {
     val logger = LoggerFactory.getLogger("InfraConfig")
@@ -85,7 +85,9 @@ private fun Application.installDependencyInjection(database: Database, redisReso
         maxOtpVerifyFailures = configValue("auth.otp.verifyFailureLimit").toInt(),
         otpVerifyWindow = Duration.ofSeconds(configValue("auth.otp.verifyWindowSeconds").toLong()),
         otpBlockDuration = Duration.ofSeconds(configValue("auth.otp.blockDurationSeconds").toLong()),
-        adminPhones = configValue("auth.adminPhones").split(',').map { it.trim().replace(" ", "") }.filter { it.isNotEmpty() }.toSet(),
+        adminPhones = configValue(
+            "auth.adminPhones"
+        ).split(',').map { it.trim().replace(" ", "") }.filter { it.isNotEmpty() }.toSet(),
     )
     val otpProviderConfig = OtpProviderConfig(
         provider = configValue("auth.otp.provider"),

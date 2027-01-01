@@ -5,8 +5,8 @@ import com.zaxxer.hikari.HikariDataSource
 import kotlinx.coroutines.Dispatchers
 import org.flywaydb.core.Flyway
 import org.jetbrains.exposed.sql.Database
-import javax.sql.DataSource
 import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
+import javax.sql.DataSource
 
 data class DatabaseConfig(
     val jdbcUrl: String,

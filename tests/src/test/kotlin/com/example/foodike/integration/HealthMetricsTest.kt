@@ -32,7 +32,12 @@ class HealthMetricsTest {
         val spec = client.get("/docs/documentation.yaml")
         assertEquals(HttpStatusCode.OK, spec.status)
         val text = spec.bodyAsText()
-        listOf("/api/v1/orders", "/api/v1/track/{orderId}/live", "/api/v1/admin/users", "/api/v1/notifications/devices").forEach {
+        listOf(
+            "/api/v1/orders",
+            "/api/v1/track/{orderId}/live",
+            "/api/v1/admin/users",
+            "/api/v1/notifications/devices"
+        ).forEach {
             assertTrue(text.contains(it), "spec is missing $it")
         }
     }

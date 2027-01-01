@@ -9,9 +9,9 @@ import io.ktor.server.application.Application
 import io.ktor.server.auth.authentication
 import io.ktor.server.auth.jwt.jwt
 import io.ktor.server.response.respond
+import kotlinx.serialization.Serializable
 import java.util.Date
 import java.util.UUID
-import kotlinx.serialization.Serializable
 
 data class JwtConfig(
     val secret: String,
@@ -46,8 +46,7 @@ class JwtService(private val config: JwtConfig) {
     fun generateAccessToken(principal: UserPrincipal): String =
         generateToken(principal = principal, tokenType = TokenType.ACCESS, expiryMillis = config.accessExpiryMillis)
 
-    fun generateRefreshToken(principal: UserPrincipal):
-            String =
+    fun generateRefreshToken(principal: UserPrincipal): String =
         generateToken(principal = principal, tokenType = TokenType.REFRESH, expiryMillis = config.refreshExpiryMillis)
 
     private fun generateToken(

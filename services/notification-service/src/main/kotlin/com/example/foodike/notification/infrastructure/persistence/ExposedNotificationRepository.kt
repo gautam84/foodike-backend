@@ -8,7 +8,6 @@ import com.example.foodike.notification.domain.model.NotificationType
 import com.example.foodike.notification.domain.port.NotificationPage
 import com.example.foodike.notification.domain.port.NotificationRepository
 import com.example.foodike.persistence.dbQuery
-import java.time.Instant
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.and
@@ -16,6 +15,7 @@ import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.update
+import java.time.Instant
 
 class ExposedNotificationRepository : NotificationRepository {
     override suspend fun create(notification: Notification): Notification =

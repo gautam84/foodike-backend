@@ -50,8 +50,8 @@ import io.ktor.server.routing.patch
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
-import kotlin.math.ceil
 import org.koin.ktor.ext.inject
+import kotlin.math.ceil
 
 fun Route.registerRestaurantRoutes() {
     val restaurantService by inject<RestaurantService>()
@@ -201,7 +201,10 @@ fun Route.registerRestaurantRoutes() {
             post("/image") {
                 val actor = call.actor()
                 val itemId = call.parameters["itemId"] ?: throw ValidationException("Item id required")
-                val updated = menuService.replaceItemImage(actor, itemId) { maxBytes -> call.receiveImageBytes(maxBytes) }
+                val updated = menuService.replaceItemImage(
+                    actor,
+                    itemId
+                ) { maxBytes -> call.receiveImageBytes(maxBytes) }
                 call.respond(MenuItemResponse.from(updated))
             }
 

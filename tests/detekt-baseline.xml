@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongMethod:OrderTest.kt$OrderTest$@Test fun customerBuildsCartChecksOutAndStaffAdvancesStatus()</ID>
+    <ID>LongMethod:RestaurantTest.kt$RestaurantTest$@Test fun ownerCreatesRestaurantMenuAndReviewsDriveRating()</ID>
+    <ID>LongMethod:UserProfileTest.kt$UserProfileTest$@Test fun addressCrudFlowMaintainsSingleDefault()</ID>
+    <ID>MaxLineLength:PushNotificationTest.kt$PushNotificationTest$)</ID>
+    <ID>MaximumLineLength:PushNotificationTest.kt$PushNotificationTest$ </ID>
+  </CurrentIssues>
+</SmellBaseline>

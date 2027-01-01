@@ -3,14 +3,14 @@ package com.example.foodike.storage
 import io.minio.MinioClient
 import io.minio.PutObjectArgs
 import io.minio.RemoveObjectArgs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermissions
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** Stores public media (restaurant, menu and avatar images) under slash-separated keys. */
 interface ObjectStorage {

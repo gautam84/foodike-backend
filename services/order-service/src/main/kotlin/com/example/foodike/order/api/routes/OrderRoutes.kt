@@ -29,8 +29,8 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.patch
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
-import kotlin.math.ceil
 import org.koin.ktor.ext.inject
+import kotlin.math.ceil
 
 fun Route.registerOrderRoutes() {
     val cartService by inject<CartService>()
@@ -113,7 +113,12 @@ fun Route.registerOrderRoutes() {
             }
             val page = params["page"]?.toIntOrNull() ?: 1
             val size = params["size"]?.toIntOrNull() ?: 20
-            val result = orderService.listRestaurantOrders(actor, restaurantId, status, PageRequest(page = page, size = size))
+            val result = orderService.listRestaurantOrders(
+                actor,
+                restaurantId,
+                status,
+                PageRequest(page = page, size = size)
+            )
             call.respond(result.toResponse(page, size))
         }
     }

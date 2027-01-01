@@ -1,8 +1,8 @@
 package com.example.foodike.plugins
 
+import com.example.foodike.order.domain.service.OrderEventConsumer
 import com.example.foodike.tracking.domain.service.TrackingEventConsumer
 import io.ktor.server.application.Application
-import com.example.foodike.order.domain.service.OrderEventConsumer
 import org.koin.core.context.GlobalContext
 
 /**

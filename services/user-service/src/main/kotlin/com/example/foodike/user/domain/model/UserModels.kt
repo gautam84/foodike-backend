@@ -1,8 +1,8 @@
 package com.example.foodike.user.domain.model
 
 import com.example.foodike.auth.UserRole
-import java.time.Instant
 import kotlinx.serialization.Serializable
+import java.time.Instant
 
 @Serializable
 data class User(

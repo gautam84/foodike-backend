@@ -1,4 +1,7 @@
 [versions]
+detekt = "1.23.8"
+archunit = "1.5.1"
+sentry = "8.69.1"
 exposed = "0.61.0"
 h2 = "2.4.240"
 koin = "4.2.0"
@@ -18,6 +21,10 @@ googleAuth = "1.61.0"
 minio = "9.0.4"
 
 [libraries]
+detekt-formatting = { module = "io.gitlab.arturbosch.detekt:detekt-formatting", version.ref = "detekt" }
+archunit-junit4 = { module = "com.tngtech.archunit:archunit-junit4", version.ref = "archunit" }
+sentry = { module = "io.sentry:sentry", version.ref = "sentry" }
+sentry-logback = { module = "io.sentry:sentry-logback", version.ref = "sentry" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version = "1.10.2" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.11.0" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
@@ -67,6 +74,7 @@ ktor-server-base = [
 ]
 
 [plugins]
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 ktor = { id = "io.ktor.plugin", version.ref = "ktor" }
 kotlin-plugin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

@@ -39,6 +39,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Static analysis (detekt + ktlint rules)
+        run: ./gradlew detekt --no-daemon
+
       - name: Test
         run: ./gradlew test --no-daemon
 

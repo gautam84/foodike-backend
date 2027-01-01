@@ -1,0 +1,58 @@
+# Overrides on top of detekt's default rules (buildUponDefaultConfig = true).
+# Existing findings are recorded per module in detekt-baseline.xml; new code must be clean.
+
+complexity:
+  LongParameterList:
+    # DTOs, configs and domain constructors legitimately carry many fields.
+    constructorThreshold: 12
+    functionThreshold: 8
+  TooManyFunctions:
+    # Route files and repositories group one resource's operations.
+    thresholdInFiles: 25
+    thresholdInClasses: 20
+    thresholdInInterfaces: 20
+    thresholdInObjects: 20
+
+style:
+  MagicNumber:
+    # Tests, config defaults and HTTP status codes read better inline.
+    # Column lengths in Exposed tables are schema facts, not magic.
+    excludes: ['**/test/**', '**/tests/**', '**/infrastructure/persistence/**']
+    ignoreRanges: true
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreNamedArgument: true
+  MaxLineLength:
+    maxLineLength: 140
+  ReturnCount:
+    max: 4
+  ForbiddenComment:
+    active: false
+  ThrowsCount:
+    # Domain services validate by throwing specific ValidationException/ConflictException per rule.
+    active: false
+
+naming:
+  # Files are named for what they hold (Authorization.kt, PaymentTables.kt), not their first class.
+  MatchingDeclarationName:
+    active: false
+
+exceptions:
+  TooGenericExceptionCaught:
+    # Adapters at system edges (gateways, storage, Redis) deliberately catch broadly and degrade.
+    active: false
+
+formatting:
+  Filename:
+    active: false
+  MaximumLineLength:
+    maxLineLength: 140
+  # Matches the project's existing style.
+  TrailingCommaOnCallSite:
+    active: false
+  TrailingCommaOnDeclarationSite:
+    active: false
+  FunctionSignature:
+    active: false
+  MultiLineIfElse:
+    active: false

@@ -10,11 +10,11 @@ import com.example.foodike.user.domain.port.OtpChallengeStore
 import com.example.foodike.user.domain.port.OtpRateLimitStore
 import com.example.foodike.user.domain.port.RefreshTokenStore
 import com.example.foodike.user.domain.port.UserRepository
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 class InMemoryUserRepository : UserRepository {
     private val mutex = Mutex()

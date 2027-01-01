@@ -90,5 +90,4 @@ class AdminRoleTest {
             assertEquals(HttpStatusCode.Conflict, response.status, response.bodyAsText())
         }
     }
-
 }

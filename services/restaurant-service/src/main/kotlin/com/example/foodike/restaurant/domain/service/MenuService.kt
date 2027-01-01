@@ -49,7 +49,11 @@ class MenuService(
     private val clock: Clock = Clock.systemUTC(),
 ) {
     /** Replaces a menu item's photo; authorization runs before the upload is read. */
-    suspend fun replaceItemImage(actor: Actor, itemId: String, readImage: suspend (maxBytes: Long) -> ByteArray): MenuItem {
+    suspend fun replaceItemImage(
+        actor: Actor,
+        itemId: String,
+        readImage: suspend (maxBytes: Long) -> ByteArray
+    ): MenuItem {
         val uploader = imageUploader ?: throw IllegalStateException("Image storage is not configured")
         val current = menuRepository.findItem(itemId) ?: throw NotFoundException("Menu item not found")
         requireManager(actor, current.restaurantId)

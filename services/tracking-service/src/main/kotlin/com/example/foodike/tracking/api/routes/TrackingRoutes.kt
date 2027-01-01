@@ -91,7 +91,9 @@ fun Route.registerTrackingRoutes() {
                 val snapshot = try {
                     trackingService.getSession(call.actor(), orderId)
                 } catch (exception: DomainException) {
-                    return@webSocket close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, exception.message ?: "Forbidden"))
+                    return@webSocket close(
+                        CloseReason(CloseReason.Codes.VIOLATED_POLICY, exception.message ?: "Forbidden")
+                    )
                 }
                 send(Frame.Text(trackingJson.encodeToString(TrackingUpdateMessage.from(snapshot))))
 

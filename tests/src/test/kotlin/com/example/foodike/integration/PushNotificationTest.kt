@@ -40,8 +40,12 @@ class PushNotificationTest {
             calls += Triple(url, bearer, body)
             when {
                 body.contains("tok-ok") -> 200 to """{"name":"projects/demo/messages/1"}"""
-                body.contains("tok-gone") -> 404 to """{"error":{"status":"NOT_FOUND","details":[{"errorCode":"UNREGISTERED"}]}}"""
-                body.contains("tok-bad") -> 400 to """{"error":{"status":"INVALID_ARGUMENT","message":"The registration token is not a valid FCM registration token"}}"""
+                body.contains(
+                    "tok-gone"
+                ) -> 404 to """{"error":{"status":"NOT_FOUND","details":[{"errorCode":"UNREGISTERED"}]}}"""
+                body.contains(
+                    "tok-bad"
+                ) -> 400 to """{"error":{"status":"INVALID_ARGUMENT","message":"The registration token is not a valid FCM registration token"}}"""
                 else -> 503 to """{"error":{"status":"UNAVAILABLE"}}"""
             }
         }
@@ -65,7 +69,8 @@ class PushNotificationTest {
     @Test
     fun prunesUnregisteredTokens() = runBlocking {
         val repo = FakeDeviceTokens(mutableListOf(device("tok-a"), device("tok-b")))
-        val gateway = PushGateway { token, _ -> if (token == "tok-a") PushResult.DELIVERED else PushResult.UNREGISTERED }
+        val gateway =
+            PushGateway { token, _ -> if (token == "tok-a") PushResult.DELIVERED else PushResult.UNREGISTERED }
         val sender = ChannelNotificationSender(deviceTokens = repo, push = gateway)
 
         assertTrue(sender.send(notification()))
@@ -80,7 +85,11 @@ class PushNotificationTest {
         )
         assertFalse(allFailing.send(notification()))
 
-        val noDevices = ChannelNotificationSender(deviceTokens = FakeDeviceTokens(mutableListOf()), push = PushGateway { _, _ -> PushResult.FAILED })
+        val noDevices =
+            ChannelNotificationSender(
+                deviceTokens = FakeDeviceTokens(mutableListOf()),
+                push = PushGateway { _, _ -> PushResult.FAILED }
+            )
         assertTrue(noDevices.send(notification()), "in-app inbox delivery counts when the user has no devices")
     }
 
@@ -148,7 +157,9 @@ class PushNotificationTest {
         }
         assertTrue(eventually { inbox(customer).contains("being prepared") }, inbox(customer))
 
-        val unread = client.get("/api/v1/notifications/unread-count") { header(HttpHeaders.Authorization, "Bearer $customer") }
+        val unread = client.get(
+            "/api/v1/notifications/unread-count"
+        ) { header(HttpHeaders.Authorization, "Bearer $customer") }
         assertEquals(HttpStatusCode.OK, unread.status)
         assertTrue(jsonNumber(unread.bodyAsText(), "count") >= 2.0, unread.bodyAsText())
     }

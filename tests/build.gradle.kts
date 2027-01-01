@@ -8,6 +8,8 @@ kotlin {
 
 dependencies {
     testImplementation(project(":app"))
+    testImplementation(libs.archunit.junit4)
+    testImplementation(libs.sentry)
     testImplementation(project(":shared:auth"))
     testImplementation(project(":shared:persistence"))
     testImplementation(libs.testcontainers.postgresql)

@@ -31,7 +31,9 @@ class ProductionGuardTest {
     @Test
     fun productionRefusesInMemoryDatabaseAndLocalhostMediaUrls() {
         val error = assertFailsWith<IllegalStateException> {
-            foodikeTest(overrides = productionReady + ("storage.publicBaseUrl" to "http://localhost:8080/media")) { startApplication() }
+            foodikeTest(
+                overrides = productionReady + ("storage.publicBaseUrl" to "http://localhost:8080/media")
+            ) { startApplication() }
         }
         val message = error.message!!
         assertTrue(message.contains("DB_URL"), message)
@@ -64,6 +66,8 @@ class ProductionGuardTest {
         // Another client is unaffected, and health probes are never limited.
         val other = client.get("/api/v1/restaurants") { header("X-Forwarded-For", "198.51.100.9") }
         assertEquals(HttpStatusCode.OK, other.status)
-        repeat(50) { assertEquals(HttpStatusCode.OK, client.get("/health") { header("X-Forwarded-For", "203.0.113.7") }.status) }
+        repeat(
+            50
+        ) { assertEquals(HttpStatusCode.OK, client.get("/health") { header("X-Forwarded-For", "203.0.113.7") }.status) }
     }
 }

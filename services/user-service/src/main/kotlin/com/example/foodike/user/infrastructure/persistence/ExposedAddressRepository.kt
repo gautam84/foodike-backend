@@ -4,7 +4,6 @@ import com.example.foodike.common.exception.NotFoundException
 import com.example.foodike.persistence.dbQuery
 import com.example.foodike.user.domain.model.Address
 import com.example.foodike.user.domain.port.AddressRepository
-import java.time.Instant
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
@@ -14,6 +13,7 @@ import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.update
+import java.time.Instant
 
 class ExposedAddressRepository : AddressRepository {
     override suspend fun findByUserId(userId: String): List<Address> =

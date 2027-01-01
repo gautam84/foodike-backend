@@ -4,8 +4,6 @@ import com.example.foodike.notification.domain.model.DevicePlatform
 import com.example.foodike.notification.domain.model.DeviceToken
 import com.example.foodike.notification.domain.port.DeviceTokenRepository
 import com.example.foodike.persistence.dbQuery
-import java.time.Instant
-import java.util.UUID
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.and
@@ -13,6 +11,8 @@ import org.jetbrains.exposed.sql.deleteWhere
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.update
+import java.time.Instant
+import java.util.UUID
 
 class ExposedDeviceTokenRepository : DeviceTokenRepository {
     override suspend fun register(userId: String, token: String, platform: DevicePlatform): DeviceToken =

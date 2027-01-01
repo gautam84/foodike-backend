@@ -25,6 +25,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Static analysis (detekt + ktlint rules)
+        run: ./gradlew detekt --no-daemon
+
       # Docker is available on GitHub runners, so the PostgreSQL and S3Mock Testcontainers tests run here.
       - name: Test
         run: ./gradlew test --no-daemon
@@ -36,5 +39,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-reports
-          path: tests/build/reports/tests/test
+          name: reports
+          path: |
+            tests/build/reports/tests/test
+            **/build/reports/detekt

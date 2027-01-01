@@ -21,8 +21,8 @@ import io.ktor.server.routing.RoutingContext
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
-import kotlin.math.ceil
 import org.koin.ktor.ext.inject
+import kotlin.math.ceil
 
 fun Route.registerPaymentRoutes() {
     val paymentService by inject<PaymentService>()

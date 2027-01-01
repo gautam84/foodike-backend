@@ -10,20 +10,18 @@ import com.example.foodike.restaurant.domain.port.RestaurantPage
 import com.example.foodike.restaurant.domain.port.RestaurantRepository
 import com.example.foodike.restaurant.domain.service.DEFAULT_NEARBY_RADIUS_KM
 import com.example.foodike.restaurant.domain.service.EARTH_RADIUS_KM
-import java.time.Instant
-import kotlin.math.cos
 import org.jetbrains.exposed.sql.DoubleColumnType
 import org.jetbrains.exposed.sql.Expression
 import org.jetbrains.exposed.sql.LessEqOp
+import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.QueryBuilder
 import org.jetbrains.exposed.sql.QueryParameter
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.greaterEq
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNotNull
-import org.jetbrains.exposed.sql.SqlExpressionBuilder.lessEq
-import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.greaterEq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNotNull
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.lessEq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.like
 import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.append
@@ -34,6 +32,8 @@ import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.lowerCase
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.update
+import java.time.Instant
+import kotlin.math.cos
 
 class ExposedRestaurantRepository : RestaurantRepository {
     override suspend fun create(restaurant: Restaurant): Restaurant =
@@ -171,7 +171,13 @@ private class GeoQuery(val lat: Double, val lng: Double, val radiusKm: Double) {
     fun squaredDistance(): Expression<Double> = object : Expression<Double>() {
         override fun toQueryBuilder(queryBuilder: QueryBuilder) {
             queryBuilder {
-                append("((", RestaurantsTable.latitude, " - ", doubleParam(lat), ") * (", RestaurantsTable.latitude, " - ", doubleParam(lat), ")")
+                append(
+                    "((", RestaurantsTable.latitude, " - ",
+                    doubleParam(
+                        lat
+                    ),
+                    ") * (", RestaurantsTable.latitude, " - ", doubleParam(lat), ")"
+                )
                 append(" + ((", RestaurantsTable.longitude, " - ", doubleParam(lng), ") * ", doubleParam(cosLat), ")")
                 append(" * ((", RestaurantsTable.longitude, " - ", doubleParam(lng), ") * ", doubleParam(cosLat), "))")
             }

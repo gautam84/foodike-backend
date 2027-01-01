@@ -2,7 +2,6 @@ package com.example.foodike.user.domain.port
 
 import com.example.foodike.auth.UserRole
 import com.example.foodike.common.model.PageRequest
-
 import com.example.foodike.user.domain.model.OtpChallenge
 import com.example.foodike.user.domain.model.OtpRateLimitState
 import com.example.foodike.user.domain.model.RefreshTokenRecord

@@ -50,8 +50,14 @@ class OrderOwnershipTest {
         val confirmedOnly = client.get("/api/v1/restaurants/$restaurantId/orders?status=CONFIRMED") { bearer(ownerA) }
         assertFalse(confirmedOnly.bodyAsText().contains(orderId), confirmedOnly.bodyAsText())
 
-        assertEquals(HttpStatusCode.Forbidden, client.get("/api/v1/restaurants/$restaurantId/orders") { bearer(ownerB) }.status)
-        assertEquals(HttpStatusCode.Forbidden, client.get("/api/v1/restaurants/$restaurantId/orders") { bearer(customer) }.status)
+        assertEquals(
+            HttpStatusCode.Forbidden,
+            client.get("/api/v1/restaurants/$restaurantId/orders") { bearer(ownerB) }.status
+        )
+        assertEquals(
+            HttpStatusCode.Forbidden,
+            client.get("/api/v1/restaurants/$restaurantId/orders") { bearer(customer) }.status
+        )
     }
 
     @Test
@@ -76,7 +82,11 @@ class OrderOwnershipTest {
         assertEquals(HttpStatusCode.OK, verify.status, verify.bodyAsText())
 
         assertTrue(
-            eventually { compact(client.get("/api/v1/orders/$orderId") { bearer(customer) }.bodyAsText()).contains("\"status\":\"CONFIRMED\"") },
+            eventually {
+                compact(
+                    client.get("/api/v1/orders/$orderId") { bearer(customer) }.bodyAsText()
+                ).contains("\"status\":\"CONFIRMED\"")
+            },
             "order should be CONFIRMED after payment",
         )
         // Payment only ever confirms a CREATED order; it's idempotent with a manual confirm.
@@ -125,7 +135,10 @@ class OrderOwnershipTest {
 
         // Picking up moves the order out for delivery; completing the delivery completes the order.
         assertEquals(HttpStatusCode.OK, delivery(courier, orderId, "PICKED_UP").status)
-        assertTrue(eventually { orderStatusOf(customer, orderId) == "OUT_FOR_DELIVERY" }, "order should be OUT_FOR_DELIVERY")
+        assertTrue(
+            eventually { orderStatusOf(customer, orderId) == "OUT_FOR_DELIVERY" },
+            "order should be OUT_FOR_DELIVERY"
+        )
         for (step in listOf("EN_ROUTE", "ARRIVED", "DELIVERED")) {
             assertEquals(HttpStatusCode.OK, delivery(courier, orderId, step).status, "advancing to $step")
         }
@@ -151,7 +164,10 @@ class OrderOwnershipTest {
             contentType(ContentType.Application.Json)
             setBody("""{"gatewayPaymentId":"pay_test","signature":"valid"}""")
         }
-        assertEquals(HttpStatusCode.Forbidden, client.post("/api/v1/payments/$paymentId/refund") { bearer(owner) }.status)
+        assertEquals(
+            HttpStatusCode.Forbidden,
+            client.post("/api/v1/payments/$paymentId/refund") { bearer(owner) }.status
+        )
         assertEquals(HttpStatusCode.Forbidden, client.get("/api/v1/payments/$paymentId") { bearer(owner) }.status)
     }
 

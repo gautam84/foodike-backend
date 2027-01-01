@@ -6,23 +6,23 @@ import com.example.foodike.common.exception.ValidationException
 import com.example.foodike.common.model.PageRequest
 import com.example.foodike.common.model.PaginatedResponse
 import com.example.foodike.notification.api.dto.NotificationResponse
+import com.example.foodike.notification.api.dto.RegisterDeviceRequest
+import com.example.foodike.notification.api.dto.UnreadCountResponse
 import com.example.foodike.notification.domain.service.NotificationService
+import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.principal
-import io.ktor.server.response.respond
-import com.example.foodike.notification.api.dto.RegisterDeviceRequest
-import com.example.foodike.notification.api.dto.UnreadCountResponse
-import io.ktor.http.HttpStatusCode
 import io.ktor.server.request.receive
-import io.ktor.server.routing.delete
+import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.RoutingContext
+import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
-import kotlin.math.ceil
 import org.koin.ktor.ext.inject
+import kotlin.math.ceil
 
 fun Route.registerNotificationRoutes() {
     val notificationService by inject<NotificationService>()

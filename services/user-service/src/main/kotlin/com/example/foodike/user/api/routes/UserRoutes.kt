@@ -4,6 +4,7 @@ package com.example.foodike.user.api.routes
 import com.example.foodike.auth.UserPrincipal
 import com.example.foodike.common.exception.UnauthorizedException
 import com.example.foodike.common.exception.ValidationException
+import com.example.foodike.storage.receiveImageBytes
 import com.example.foodike.user.api.dto.AddressListResponse
 import com.example.foodike.user.api.dto.AddressResponse
 import com.example.foodike.user.api.dto.AuthResponse
@@ -26,7 +27,6 @@ import com.example.foodike.user.domain.service.CreateAddressInput
 import com.example.foodike.user.domain.service.UpdateAddressInput
 import com.example.foodike.user.domain.service.UserProfileService
 import com.example.foodike.user.domain.service.UserProfileView
-import com.example.foodike.storage.receiveImageBytes
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.authenticate
 import io.ktor.server.auth.principal
@@ -146,7 +146,9 @@ fun Route.registerUserRoutes() {
             // multipart/form-data with the image in a "file" field (JPEG, PNG or WebP).
             post("/me/avatar") {
                 val principal = call.principal<UserPrincipal>() ?: throw UnauthorizedException()
-                val updated = userProfileService.replaceAvatar(principal.userId) { maxBytes -> call.receiveImageBytes(maxBytes) }
+                val updated = userProfileService.replaceAvatar(
+                    principal.userId
+                ) { maxBytes -> call.receiveImageBytes(maxBytes) }
                 call.respond(updated.toResponse())
             }
 

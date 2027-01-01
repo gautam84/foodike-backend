@@ -7,9 +7,9 @@ import io.ktor.http.content.forEachPart
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.receiveMultipart
 import io.ktor.utils.io.readRemaining
-import java.util.UUID
 import kotlinx.io.readByteArray
 import org.slf4j.LoggerFactory
+import java.util.UUID
 
 enum class ImageType(val extension: String, val contentType: String) {
     JPEG("jpg", "image/jpeg"),
@@ -70,7 +70,10 @@ suspend fun ApplicationCall.receiveImageBytes(maxBytes: Long): ByteArray {
         // Our own capped read below bounds memory; this limit only guards the other form fields.
         receiveMultipart(formFieldLimit = maxBytes * 4 + 1_048_576)
     } catch (exception: Exception) {
-        throw ValidationException("Expected multipart/form-data", mapOf("file" to "Send the image as a 'file' form field"))
+        throw ValidationException(
+            "Expected multipart/form-data",
+            mapOf("file" to "Send the image as a 'file' form field")
+        )
     }
     try {
         multipart.forEachPart { part ->

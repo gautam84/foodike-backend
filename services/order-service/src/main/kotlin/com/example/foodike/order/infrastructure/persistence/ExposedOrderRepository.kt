@@ -8,15 +8,15 @@ import com.example.foodike.order.domain.model.OrderStatus
 import com.example.foodike.order.domain.port.OrderPage
 import com.example.foodike.order.domain.port.OrderRepository
 import com.example.foodike.persistence.dbQuery
-import java.time.Instant
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SortOrder
-import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
+import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.update
+import java.time.Instant
 
 class ExposedOrderRepository : OrderRepository {
     override suspend fun create(order: Order): Order =

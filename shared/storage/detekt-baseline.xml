@@ -1,0 +1,22 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>MagicNumber:ImageUploads.kt$1024</ID>
+    <ID>MagicNumber:ImageUploads.kt$ImageType.Companion$0x0A</ID>
+    <ID>MagicNumber:ImageUploads.kt$ImageType.Companion$0x1A</ID>
+    <ID>MagicNumber:ImageUploads.kt$ImageType.Companion$0x46</ID>
+    <ID>MagicNumber:ImageUploads.kt$ImageType.Companion$0x47</ID>
+    <ID>MagicNumber:ImageUploads.kt$ImageType.Companion$0x49</ID>
+    <ID>MagicNumber:ImageUploads.kt$ImageType.Companion$0x4E</ID>
+    <ID>MagicNumber:ImageUploads.kt$ImageType.Companion$0x50</ID>
+    <ID>MagicNumber:ImageUploads.kt$ImageType.Companion$0x52</ID>
+    <ID>MagicNumber:ImageUploads.kt$ImageType.Companion$0x89</ID>
+    <ID>MagicNumber:ImageUploads.kt$ImageType.Companion$0xD8</ID>
+    <ID>MagicNumber:ImageUploads.kt$ImageType.Companion$0xFF</ID>
+    <ID>MagicNumber:ImageUploads.kt$ImageType.Companion$12</ID>
+    <ID>MagicNumber:ImageUploads.kt$ImageType.Companion$8</ID>
+    <ID>MagicNumber:ImageUploads.kt$ImageUploader$1024</ID>
+    <ID>SwallowedException:ImageUploads.kt$exception: Exception</ID>
+  </CurrentIssues>
+</SmellBaseline>

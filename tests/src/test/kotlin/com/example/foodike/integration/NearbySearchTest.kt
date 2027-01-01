@@ -32,7 +32,9 @@ class NearbySearchTest {
         assertTrue(oneAt in 0 until threeAt, "nearest first: $body")
         assertFalse(body.contains("$tag Twenty"), "20 km is outside a 5 km radius: $body")
 
-        val distances = Regex(""""distanceKm"\s*:\s*([0-9.]+)""").findAll(body).map { it.groupValues[1].toDouble() }.toList()
+        val distances = Regex(
+            """"distanceKm"\s*:\s*([0-9.]+)"""
+        ).findAll(body).map { it.groupValues[1].toDouble() }.toList()
         assertEquals(2, distances.size, body)
         assertTrue(abs(distances[0] - 1.0) < 0.2, "≈1 km: $distances")
         assertTrue(abs(distances[1] - 3.0) < 0.2, "≈3 km: $distances")

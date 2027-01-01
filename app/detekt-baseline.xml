@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>LongMethod:Authentication.kt$private fun Application.installDependencyInjection(database: Database, redisResources: RedisResources?)</ID>
+    <ID>MagicNumber:ProductionGuard.kt$32</ID>
+    <ID>SwallowedException:Authentication.kt$exception: Exception</ID>
+  </CurrentIssues>
+</SmellBaseline>

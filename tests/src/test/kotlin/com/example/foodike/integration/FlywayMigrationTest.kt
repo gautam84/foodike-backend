@@ -30,7 +30,13 @@ class FlywayMigrationTest {
         // Prefer an explicitly provided server (local runs), otherwise a throwaway container.
         val explicitUrl = System.getenv("FOODIKE_TEST_PG_URL")
         if (explicitUrl != null) {
-            val dataSource = dataSource(explicitUrl, "org.postgresql.Driver", System.getenv("FOODIKE_TEST_PG_USER") ?: "postgres", System.getenv("FOODIKE_TEST_PG_PASSWORD") ?: "")
+            val dataSource =
+                dataSource(
+                    explicitUrl,
+                    "org.postgresql.Driver",
+                    System.getenv("FOODIKE_TEST_PG_USER") ?: "postgres",
+                    System.getenv("FOODIKE_TEST_PG_PASSWORD") ?: ""
+                )
             runMigrations(dataSource)
             assertSchemaMatchesExposed(dataSource)
             return
@@ -38,7 +44,8 @@ class FlywayMigrationTest {
         assumeTrue("Docker unavailable; skipping PostgreSQL migration test", dockerAvailable())
         PostgreSQLContainer("postgres:16-alpine").use { container ->
             container.start()
-            val dataSource = dataSource(container.jdbcUrl, "org.postgresql.Driver", container.username, container.password)
+            val dataSource =
+                dataSource(container.jdbcUrl, "org.postgresql.Driver", container.username, container.password)
             runMigrations(dataSource)
             assertSchemaMatchesExposed(dataSource)
         }
@@ -62,7 +69,10 @@ class FlywayMigrationTest {
         val baselineRows = transaction(database) {
             TransactionManager.current().exec(
                 """SELECT COUNT(*) FROM "flyway_schema_history" WHERE "type" = 'BASELINE'""",
-            ) { rs -> rs.next(); rs.getInt(1) } ?: 0
+            ) { rs ->
+                rs.next()
+                rs.getInt(1)
+            } ?: 0
         }
         assertEquals(1, baselineRows)
         assertSchemaMatchesExposed(dataSource)
@@ -86,5 +96,7 @@ class FlywayMigrationTest {
     private fun dataSource(url: String, driver: String, user: String, password: String): DataSource =
         DatabaseFactory.createDataSource(DatabaseConfig(url, driver, user, password, maximumPoolSize = 2))
 
-    private fun dockerAvailable(): Boolean = runCatching { DockerClientFactory.instance().isDockerAvailable }.getOrDefault(false)
+    private fun dockerAvailable(): Boolean = runCatching {
+        DockerClientFactory.instance().isDockerAvailable
+    }.getOrDefault(false)
 }

@@ -5,11 +5,11 @@ import com.example.foodike.common.exception.ValidationException
 import com.example.foodike.user.domain.model.SsoProfile
 import com.example.foodike.user.domain.model.SsoProvider
 import com.example.foodike.user.domain.port.SsoIdTokenVerifier
-import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier as GoogleLibVerifier
 import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.api.client.json.gson.GsonFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier as GoogleLibVerifier
 
 class GoogleIdTokenVerifierImpl(
     clientId: String,

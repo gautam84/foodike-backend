@@ -1,7 +1,7 @@
 package com.example.foodike.notification.domain.model
 
-import java.time.Instant
 import kotlinx.serialization.Serializable
+import java.time.Instant
 
 @Serializable
 enum class NotificationChannel {

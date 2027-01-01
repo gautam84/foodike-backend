@@ -39,10 +39,17 @@ class MediaUploadTest {
         val first = upload("/api/v1/items/$itemId/image", owner, PNG + ByteArray(32) { 1 }, "image/png", "dish.png")
         assertEquals(HttpStatusCode.OK, first.status, first.bodyAsText())
         val firstUrl = jsonString(first.bodyAsText(), "imageUrl")
-        assertTrue(firstUrl.startsWith("http://localhost/media/menu-items/$itemId/") && firstUrl.endsWith(".png"), firstUrl)
+        assertTrue(
+            firstUrl.startsWith("http://localhost/media/menu-items/$itemId/") && firstUrl.endsWith(".png"),
+            firstUrl
+        )
 
         val stored = uploadDir.resolve(firstUrl.removePrefix("http://localhost/media/")).toPath()
-        assertEquals("rw-r--r--", PosixFilePermissions.toString(Files.getPosixFilePermissions(stored)), "Caddy must be able to read media")
+        assertEquals(
+            "rw-r--r--",
+            PosixFilePermissions.toString(Files.getPosixFilePermissions(stored)),
+            "Caddy must be able to read media"
+        )
 
         val served = client.get(firstUrl.removePrefix("http://localhost"))
         assertEquals(HttpStatusCode.OK, served.status)
@@ -53,7 +60,10 @@ class MediaUploadTest {
         val secondUrl = jsonString(second.bodyAsText(), "imageUrl")
         assertNotEquals(firstUrl, secondUrl)
         assertTrue(secondUrl.endsWith(".jpg"), secondUrl)
-        assertFalse(uploadDir.resolve(firstUrl.removePrefix("http://localhost/media/")).exists(), "old image should be deleted")
+        assertFalse(
+            uploadDir.resolve(firstUrl.removePrefix("http://localhost/media/")).exists(),
+            "old image should be deleted"
+        )
     }
 
     @Test
@@ -82,7 +92,10 @@ class MediaUploadTest {
         val huge = upload("/api/v1/items/$itemId/image", owner, PNG + ByteArray(70_000), "image/png", "big.png")
         assertEquals(HttpStatusCode.PayloadTooLarge, huge.status, huge.bodyAsText())
 
-        val noFile = client.submitFormWithBinaryData("/api/v1/items/$itemId/image", formData { append("caption", "hi") }) {
+        val noFile = client.submitFormWithBinaryData(
+            "/api/v1/items/$itemId/image",
+            formData { append("caption", "hi") }
+        ) {
             header(HttpHeaders.Authorization, "Bearer $owner")
         }
         assertEquals(HttpStatusCode.BadRequest, noFile.status, noFile.bodyAsText())
@@ -96,8 +109,14 @@ class MediaUploadTest {
         val stranger = testToken(uniqueId("stranger"), UserRole.RESTAURANT_OWNER)
         val (restaurantId, itemId) = seedRestaurant(owner)
 
-        assertEquals(HttpStatusCode.Forbidden, upload("/api/v1/items/$itemId/image", stranger, PNG, "image/png", "a.png").status)
-        assertEquals(HttpStatusCode.Forbidden, upload("/api/v1/restaurants/$restaurantId/image", stranger, PNG, "image/png", "a.png").status)
+        assertEquals(
+            HttpStatusCode.Forbidden,
+            upload("/api/v1/items/$itemId/image", stranger, PNG, "image/png", "a.png").status
+        )
+        assertEquals(
+            HttpStatusCode.Forbidden,
+            upload("/api/v1/restaurants/$restaurantId/image", stranger, PNG, "image/png", "a.png").status
+        )
         assertTrue(uploadDir.walkTopDown().none { it.isFile })
     }
 
