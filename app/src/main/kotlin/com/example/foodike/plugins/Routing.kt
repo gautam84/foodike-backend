@@ -21,6 +21,8 @@ fun Application.configureRouting() {
             call.respond(mapOf("name" to "foodike-backend", "architecture" to "modular-monolith"))
         }
 
+        healthRoutes()
+
         route("/api/v1") {
             registerUserRoutes()
             registerRestaurantRoutes()
