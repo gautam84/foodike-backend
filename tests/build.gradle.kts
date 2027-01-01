@@ -9,6 +9,10 @@ kotlin {
 dependencies {
     testImplementation(project(":app"))
     testImplementation(project(":shared:auth"))
+    testImplementation(project(":shared:persistence"))
+    testImplementation(libs.testcontainers.postgresql)
+    testRuntimeOnly(libs.postgresql)
+    testRuntimeOnly(libs.h2)
     testImplementation(project(":services:user-service"))
     testImplementation(libs.ktor.server.test.host)
     testImplementation(libs.ktor.client.websockets)

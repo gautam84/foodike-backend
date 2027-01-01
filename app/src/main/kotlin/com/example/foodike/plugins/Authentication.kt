@@ -6,27 +6,11 @@ import com.example.foodike.auth.installJwtAuthentication
 import com.example.foodike.di.serviceModules
 import com.example.foodike.persistence.DatabaseConfig
 import com.example.foodike.persistence.DatabaseFactory
-import com.example.foodike.persistence.initializeSchema
-import com.example.foodike.notification.infrastructure.persistence.NotificationsTable
-import com.example.foodike.order.infrastructure.persistence.CartItemsTable
-import com.example.foodike.order.infrastructure.persistence.CartsTable
-import com.example.foodike.order.infrastructure.persistence.OrderItemsTable
-import com.example.foodike.order.infrastructure.persistence.OrdersTable
+import com.example.foodike.persistence.runMigrations
 import com.example.foodike.payment.infrastructure.gateway.RazorpayConfig
-import com.example.foodike.payment.infrastructure.persistence.PaymentsTable
-import com.example.foodike.restaurant.infrastructure.persistence.MenuCategoriesTable
-import com.example.foodike.restaurant.infrastructure.persistence.MenuItemsTable
-import com.example.foodike.restaurant.infrastructure.persistence.RestaurantHoursTable
-import com.example.foodike.restaurant.infrastructure.persistence.RestaurantsTable
-import com.example.foodike.restaurant.infrastructure.persistence.ReviewsTable
-import com.example.foodike.tracking.infrastructure.persistence.TrackingSessionsTable
 import com.example.foodike.user.domain.service.AuthProperties
 import com.example.foodike.user.infrastructure.auth.GoogleSsoConfig
 import com.example.foodike.user.infrastructure.auth.OtpProviderConfig
-import com.example.foodike.user.infrastructure.persistence.AddressesTable
-import com.example.foodike.user.infrastructure.persistence.RefreshTokensTable
-import com.example.foodike.user.infrastructure.persistence.SsoIdentitiesTable
-import com.example.foodike.user.infrastructure.persistence.UsersTable
 import io.lettuce.core.RedisClient
 import io.lettuce.core.api.StatefulRedisConnection
 import io.ktor.server.application.Application
@@ -43,24 +27,6 @@ fun Application.configureInfrastructure() {
 
     val database = initializeDatabase()
     val redisResources = initializeRedis(logger)
-    initializeSchema(
-        UsersTable,
-        RefreshTokensTable,
-        SsoIdentitiesTable,
-        AddressesTable,
-        RestaurantsTable,
-        RestaurantHoursTable,
-        MenuCategoriesTable,
-        MenuItemsTable,
-        ReviewsTable,
-        CartsTable,
-        CartItemsTable,
-        OrdersTable,
-        OrderItemsTable,
-        NotificationsTable,
-        TrackingSessionsTable,
-        PaymentsTable,
-    )
 
     installDependencyInjection(database, redisResources)
     registerShutdownHooks(redisResources)
@@ -79,7 +45,10 @@ private fun Application.initializeDatabase(): Database {
         password = configValue("database.password"),
         maximumPoolSize = configValue("database.maximumPoolSize").toInt(),
     )
-    return DatabaseFactory.create(databaseConfig)
+    val dataSource = DatabaseFactory.createDataSource(databaseConfig)
+    val applied = runMigrations(dataSource)
+    LoggerFactory.getLogger("InfraConfig").info("Database ready ({} migrations applied)", applied)
+    return Database.connect(dataSource)
 }
 
 private fun Application.initializeRedis(logger: org.slf4j.Logger): RedisResources? {
