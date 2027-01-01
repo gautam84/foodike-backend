@@ -12,6 +12,21 @@ application {
     mainClass = "com.example.foodike.ApplicationKt"
 }
 
+// Flyway, Micrometer and JDBC drivers register plugins via META-INF/services; merge those files
+// instead of letting one jar's copy overwrite the others' in the fat jar.
+tasks.withType<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>().configureEach {
+    // Shadow 9 drops duplicate paths before transformers run unless duplicates are included.
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    mergeServiceFiles()
+}
+
+ktor {
+    fatJar {
+        // ./gradlew :app:buildFatJar -> app/build/libs/foodike.jar (what CI ships to the server).
+        archiveFileName.set("foodike.jar")
+    }
+}
+
 tasks.named<JavaExec>("run") {
     workingDir = rootProject.projectDir
     val envFile = rootProject.file(".env")
@@ -57,5 +72,7 @@ dependencies {
     implementation(libs.logback.classic)
     implementation(libs.lettuce.core)
     implementation(libs.ktor.server.metrics.micrometer)
+    implementation(libs.ktor.server.rate.limit)
+    implementation(libs.ktor.server.forwarded.header)
     implementation(libs.micrometer.registry.prometheus)
 }

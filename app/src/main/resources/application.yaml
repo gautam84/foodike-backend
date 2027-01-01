@@ -5,6 +5,16 @@ ktor:
   deployment:
     port: 8080
 
+app:
+  # "production" turns on startup checks that refuse unsafe defaults (see ProductionGuard.kt).
+  env: "${APP_ENV:development}"
+  # Comma-separated browser origins allowed by CORS, e.g. "https://admin.foodike.app"; "*" allows any.
+  corsHosts: "${CORS_ALLOWED_HOSTS:*}"
+
+rateLimit:
+  # Per-client token bucket refilled every minute; an OTP send costs 20 tokens, other calls 1.
+  requestsPerMinute: "${RATE_LIMIT_PER_MINUTE:300}"
+
 database:
   jdbcUrl: "${DB_URL:jdbc:h2:mem:foodike;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE}"
   driverClassName: "${DB_DRIVER:org.h2.Driver}"
