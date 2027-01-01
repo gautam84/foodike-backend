@@ -64,7 +64,7 @@ Flyway applies the migrations in `shared/persistence/src/main/resources/db/migra
 ./gradlew :tests:test --tests "*.OrderOwnershipTest"        # one class
 ```
 
-The integration tests start the whole app with Ktor `testApplication`. The PostgreSQL migration test and the S3 (MinIO) test use Testcontainers and are **skipped when Docker isn't running**. Set `FOODIKE_TEST_PG_URL`, `FOODIKE_TEST_PG_USER` and `FOODIKE_TEST_PG_PASSWORD` to run the PostgreSQL test against an existing database instead.
+The integration tests start the whole app with Ktor `testApplication`. The PostgreSQL migration test and the S3 test (Adobe S3Mock) use Testcontainers and are **skipped when Docker isn't running**. Set `FOODIKE_TEST_PG_URL`, `FOODIKE_TEST_PG_USER` and `FOODIKE_TEST_PG_PASSWORD` to run the PostgreSQL test against an existing database instead.
 
 ## Configuration
 

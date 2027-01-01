@@ -18,7 +18,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-/** Exercises the S3-compatible adapter against a real MinIO server (skipped without Docker). */
+/** Exercises the S3-compatible adapter against a real S3-compatible server (S3Mock) (skipped without Docker). */
 class S3StorageTest {
 
     @Test
@@ -27,15 +27,14 @@ class S3StorageTest {
             "Docker unavailable; skipping S3 storage test",
             runCatching { DockerClientFactory.instance().isDockerAvailable }.getOrDefault(false),
         )
-        GenericContainer("minio/minio:latest")
-            .withEnv("MINIO_ROOT_USER", "foodike")
-            .withEnv("MINIO_ROOT_PASSWORD", "foodike-secret")
-            .withCommand("server", "/data")
-            .withExposedPorts(9000)
-            .waitingFor(Wait.forHttp("/minio/health/live").forPort(9000))
-            .use { minio ->
-                minio.start()
-                val endpoint = "http://${minio.host}:${minio.getMappedPort(9000)}"
+        // Adobe S3Mock: a maintained S3-compatible test server (MinIO no longer publishes public images).
+        // It accepts any credentials, so the keys below only need to be non-empty.
+        GenericContainer("adobe/s3mock:5.2")
+            .withExposedPorts(9090)
+            .waitingFor(Wait.forHttp("/").forPort(9090).forStatusCode(200))
+            .use { s3 ->
+                s3.start()
+                val endpoint = "http://${s3.host}:${s3.getMappedPort(9090)}"
                 val admin = MinioClient.builder().endpoint(endpoint).credentials("foodike", "foodike-secret").build()
                 if (!admin.bucketExists(BucketExistsArgs.builder().bucket("media").build())) {
                     admin.makeBucket(MakeBucketArgs.builder().bucket("media").build())

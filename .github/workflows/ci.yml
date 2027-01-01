@@ -1,9 +1,8 @@
 name: CI
 
 on:
-  pull_request:
-  push:
-    branches-ignore: [main] # main is tested by the deploy workflow before it ships
+  pull_request: # main is tested by the deploy workflow before it ships
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -26,7 +25,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # Docker is available on GitHub runners, so the PostgreSQL and MinIO Testcontainers tests run here.
+      # Docker is available on GitHub runners, so the PostgreSQL and S3Mock Testcontainers tests run here.
       - name: Test
         run: ./gradlew test --no-daemon
 
