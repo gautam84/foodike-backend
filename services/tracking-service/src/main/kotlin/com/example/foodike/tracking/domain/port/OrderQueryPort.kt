@@ -14,4 +14,6 @@ data class OrderSnapshot(
     val id: String,
     val userId: String,
     val status: String,
+    /** Owner of the restaurant the order was placed with; null if the restaurant is gone. */
+    val restaurantOwnerId: String? = null,
 )

@@ -32,6 +32,9 @@ private val ACTIVE_STATES = setOf(
     DeliveryStatus.ARRIVED,
 )
 
+/** Order states in which the kitchen has accepted the order, so a courier may claim the delivery. */
+private val CLAIMABLE_ORDER_STATES = setOf("CONFIRMED", "PREPARING")
+
 class TrackingService(
     private val repository: TrackingRepository,
     private val orderQuery: OrderQueryPort,
@@ -56,12 +59,27 @@ class TrackingService(
 
     suspend fun getSession(actor: Actor, orderId: String): TrackingSession {
         val order = orderQuery.findOrder(orderId) ?: throw NotFoundException("Order not found")
-        actor.requireCanView(order.userId)
-        return repository.findByOrderId(orderId) ?: createSession(orderId, order.userId)
+        val existing = repository.findByOrderId(orderId)
+        actor.requireCanView(order, existing)
+        return existing ?: createSession(orderId, order.userId)
+    }
+
+    /** Open deliveries a courier could claim: unassigned, for orders the restaurant has accepted. */
+    suspend fun listAvailable(actor: Actor, limit: Int = 50): List<TrackingSession> {
+        actor.requireCourierRole()
+        return repository.findByStatus(DeliveryStatus.PENDING_ASSIGNMENT, limit * 2)
+            .filter { orderQuery.findOrder(it.orderId)?.status in CLAIMABLE_ORDER_STATES }
+            .take(limit)
+    }
+
+    /** The calling courier's active deliveries, most recently updated first. */
+    suspend fun listMine(actor: Actor, limit: Int = 50): List<TrackingSession> {
+        actor.requireCourierRole()
+        return repository.findByCourier(actor.userId, ACTIVE_STATES, limit)
     }
 
     suspend fun assignCourier(actor: Actor, orderId: String, courierId: String): TrackingSession {
-        actor.requireStaffRole()
+        actor.requireCanAssign(orderQuery.findOrder(orderId), courierId)
         val session = requireSession(orderId)
         val assigned = transition(session, DeliveryStatus.ASSIGNED).copy(courierId = courierId)
         val saved = repository.save(assigned)
@@ -70,11 +88,11 @@ class TrackingService(
     }
 
     suspend fun recordLocation(actor: Actor, orderId: String, location: Location): TrackingSession {
-        actor.requireCourierRole()
         val session = requireSession(orderId)
         if (session.status !in ACTIVE_STATES) {
             throw ConflictException("Delivery is not active for order $orderId")
         }
+        actor.requireCanReportLocation(session)
         val now = Instant.now(clock)
         val saved = repository.save(
             session.copy(latestLocation = location, locationUpdatedAt = now, updatedAt = now),
@@ -84,11 +102,19 @@ class TrackingService(
     }
 
     suspend fun advanceStatus(actor: Actor, orderId: String, target: DeliveryStatus): TrackingSession {
-        actor.requireStaffRole()
         val session = requireSession(orderId)
+        actor.requireCanAdvance(orderQuery.findOrder(orderId), session)
         val saved = repository.save(transition(session, target))
         announce(saved)
         return saved
+    }
+
+    /** Cancels an in-flight delivery when its order is cancelled. No-op once terminal. */
+    suspend fun cancelForOrder(orderId: String) {
+        val session = repository.findByOrderId(orderId) ?: return
+        if (DeliveryStatus.CANCELLED !in ALLOWED_TRANSITIONS[session.status].orEmpty()) return
+        val saved = repository.save(session.copy(status = DeliveryStatus.CANCELLED, updatedAt = Instant.now(clock)))
+        announce(saved)
     }
 
     /** Loads the session, opening one from the backing order if the event hasn't landed yet. */

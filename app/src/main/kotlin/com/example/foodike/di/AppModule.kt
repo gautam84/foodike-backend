@@ -22,7 +22,7 @@ val appModule: Module = module {
     single<CatalogQueryPort> {
         CatalogQueryAdapter(menuRepository = get(), restaurantRepository = get())
     }
-    single<OrderQueryPort> { OrderQueryAdapter(orderRepository = get()) }
+    single<OrderQueryPort> { OrderQueryAdapter(orderRepository = get(), restaurantRepository = get()) }
     single<PaymentOrderQueryPort> { PaymentOrderQueryAdapter(orderRepository = get()) }
 }
 

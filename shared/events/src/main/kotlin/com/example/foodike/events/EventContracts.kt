@@ -75,6 +75,16 @@ object OrderEvents {
             put("userId", userId)
         },
     )
+
+    fun orderStatusChanged(orderId: String, userId: String, restaurantId: String, status: String) = EventEnvelope(
+        type = "order.status_changed",
+        payload = buildJsonObject {
+            put("orderId", orderId)
+            put("userId", userId)
+            put("restaurantId", restaurantId)
+            put("status", status)
+        },
+    )
 }
 
 object PaymentEvents {

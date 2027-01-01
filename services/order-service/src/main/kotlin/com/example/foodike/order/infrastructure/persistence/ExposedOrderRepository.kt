@@ -11,6 +11,7 @@ import com.example.foodike.persistence.dbQuery
 import java.time.Instant
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SortOrder
+import org.jetbrains.exposed.sql.andWhere
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.insert
@@ -49,6 +50,21 @@ class ExposedOrderRepository : OrderRepository {
                 .offset(offset)
                 .toList()
             val orders = headers.map { it.toOrder(loadItems(it[OrdersTable.id])) }
+            OrderPage(items = orders, total = total)
+        }
+
+    override suspend fun findByRestaurant(restaurantId: String, status: OrderStatus?, page: PageRequest): OrderPage =
+        dbQuery {
+            val query = OrdersTable.selectAll().where { OrdersTable.restaurantId eq restaurantId }
+            if (status != null) query.andWhere { OrdersTable.status eq status.name }
+            val total = query.count()
+            val offset = ((page.page - 1).coerceAtLeast(0).toLong()) * page.size
+            val orders = query
+                .orderBy(OrdersTable.placedAt to SortOrder.DESC)
+                .limit(page.size)
+                .offset(offset)
+                .toList()
+                .map { it.toOrder(loadItems(it[OrdersTable.id])) }
             OrderPage(items = orders, total = total)
         }
 

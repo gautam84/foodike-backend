@@ -29,6 +29,9 @@ private val ALLOWED_TRANSITIONS: Map<OrderStatus, Set<OrderStatus>> = mapOf(
 
 private val CUSTOMER_CANCELLABLE = setOf(OrderStatus.CREATED, OrderStatus.CONFIRMED)
 
+/** States from which a courier pick-up may move the order straight to OUT_FOR_DELIVERY. */
+private val PICKUP_READY = setOf(OrderStatus.CONFIRMED, OrderStatus.PREPARING)
+
 class OrderService(
     private val orderRepository: OrderRepository,
     private val cartRepository: CartRepository,
@@ -101,8 +104,20 @@ class OrderService(
 
     suspend fun getOrder(actor: Actor, orderId: String): Order {
         val order = orderRepository.findById(orderId) ?: throw NotFoundException("Order not found")
-        actor.requireCanView(order)
+        actor.requireCanView(order, restaurantOwnerOf(order))
         return order
+    }
+
+    /** An owner's (or admin's) incoming-order queue for one restaurant, newest first. */
+    suspend fun listRestaurantOrders(
+        actor: Actor,
+        restaurantId: String,
+        status: OrderStatus?,
+        page: PageRequest,
+    ): OrderPage {
+        val restaurant = catalog.findRestaurant(restaurantId) ?: throw NotFoundException("Restaurant not found")
+        actor.requireCanManageRestaurant(restaurant.ownerId)
+        return orderRepository.findByRestaurant(restaurantId, status, normalizePage(page))
     }
 
     suspend fun cancel(userId: String, orderId: String): Order {
@@ -111,13 +126,12 @@ class OrderService(
         if (order.status !in CUSTOMER_CANCELLABLE) {
             throw ConflictException("Order can no longer be cancelled")
         }
-        return orderRepository.updateStatus(orderId, OrderStatus.CANCELLED)
-            ?: throw NotFoundException("Order not found")
+        return moveTo(order, OrderStatus.CANCELLED)
     }
 
     suspend fun updateStatus(actor: Actor, orderId: String, target: OrderStatus): Order {
-        actor.requireStaffRole()
         val order = orderRepository.findById(orderId) ?: throw NotFoundException("Order not found")
+        actor.requireCanTransition(restaurantOwnerOf(order), target)
         val allowed = ALLOWED_TRANSITIONS[order.status]
             ?: throw ConflictException("Order is in a terminal state: ${order.status}")
         if (target !in allowed) {
@@ -126,9 +140,41 @@ class OrderService(
                 mapOf("status" to "Cannot move from ${order.status} to $target"),
             )
         }
-        return orderRepository.updateStatus(orderId, target)
-            ?: throw NotFoundException("Order not found")
+        return moveTo(order, target)
     }
+
+    /** A verified payment confirms a freshly placed order. No-op for any other state (idempotent). */
+    suspend fun confirmPaid(orderId: String): Order? {
+        val order = orderRepository.findById(orderId) ?: return null
+        if (order.status != OrderStatus.CREATED) return order
+        return moveTo(order, OrderStatus.CONFIRMED)
+    }
+
+    /** Mirrors courier progress onto the order: pick-up sends it out, hand-over completes it. */
+    suspend fun syncDeliveryStatus(orderId: String, deliveryStatus: String): Order? {
+        val order = orderRepository.findById(orderId) ?: return null
+        val target = when (deliveryStatus) {
+            "PICKED_UP" -> OrderStatus.OUT_FOR_DELIVERY.takeIf { order.status in PICKUP_READY }
+            "DELIVERED" -> OrderStatus.DELIVERED.takeIf { order.status == OrderStatus.OUT_FOR_DELIVERY }
+            else -> null
+        } ?: return order
+        return moveTo(order, target)
+    }
+
+    private suspend fun moveTo(order: Order, target: OrderStatus): Order {
+        val updated = orderRepository.updateStatus(order.id, target) ?: throw NotFoundException("Order not found")
+        eventBus.publish(
+            OrderEvents.orderStatusChanged(
+                orderId = updated.id,
+                userId = updated.userId,
+                restaurantId = updated.restaurantId,
+                status = updated.status.name,
+            ),
+        )
+        return updated
+    }
+
+    private suspend fun restaurantOwnerOf(order: Order): String? = catalog.findRestaurant(order.restaurantId)?.ownerId
 
     private fun normalizePage(page: PageRequest): PageRequest =
         page.copy(

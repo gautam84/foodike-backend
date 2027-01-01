@@ -45,6 +45,14 @@ fun Route.registerTrackingRoutes() {
 
     authenticate("auth-jwt") {
         route("/track") {
+            get("/available") {
+                call.respond(trackingService.listAvailable(call.actor()).map(TrackingSessionResponse::from))
+            }
+
+            get("/mine") {
+                call.respond(trackingService.listMine(call.actor()).map(TrackingSessionResponse::from))
+            }
+
             get("/{orderId}") {
                 val actor = call.actor()
                 val orderId = call.requireOrderId()

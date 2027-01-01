@@ -6,6 +6,9 @@ import com.example.foodike.tracking.domain.model.DeliveryStatus
 import com.example.foodike.tracking.domain.model.TrackingSession
 import com.example.foodike.tracking.domain.port.TrackingRepository
 import org.jetbrains.exposed.sql.ResultRow
+import org.jetbrains.exposed.sql.SortOrder
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.inList
+import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
@@ -33,6 +36,29 @@ class ExposedTrackingRepository : TrackingRepository {
                 it.fromSession(session)
             }
             session
+        }
+
+    override suspend fun findByStatus(status: DeliveryStatus, limit: Int): List<TrackingSession> =
+        dbQuery {
+            TrackingSessionsTable
+                .selectAll()
+                .where { TrackingSessionsTable.status eq status.name }
+                .orderBy(TrackingSessionsTable.createdAt to SortOrder.ASC)
+                .limit(limit)
+                .map { it.toSession() }
+        }
+
+    override suspend fun findByCourier(courierId: String, statuses: Set<DeliveryStatus>, limit: Int): List<TrackingSession> =
+        dbQuery {
+            TrackingSessionsTable
+                .selectAll()
+                .where {
+                    (TrackingSessionsTable.courierId eq courierId) and
+                        (TrackingSessionsTable.status inList statuses.map { it.name })
+                }
+                .orderBy(TrackingSessionsTable.updatedAt to SortOrder.DESC)
+                .limit(limit)
+                .map { it.toSession() }
         }
 }
 
