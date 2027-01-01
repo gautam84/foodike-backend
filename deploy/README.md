@@ -16,7 +16,7 @@ GitHub Actions builds and tests the fat JAR, then copies it over SSH and restart
 | `foodike.service` | systemd unit (`-Xmx384m`, hardened) |
 | `foodike.env.example` | Every setting, with comments. It becomes `/etc/foodike/foodike.env` |
 | `Caddyfile` | Site block: reverse proxy, `/media` file serving, `/metrics` blocked |
-| `remote-deploy.sh` | Run by CI on the server: activate release, health-check, roll back on failure |
+| `remote-deploy.sh` | Installed as `/usr/local/sbin/foodike-activate`; CI runs it to activate a release, health-check it and roll back on failure |
 
 ## 1. Prepare the server (once)
 
@@ -42,22 +42,25 @@ sudo -u postgres dropdb foodike && sudo -u postgres createdb -O foodike foodike
 
 ## 2. Connect GitHub Actions (once)
 
-Create a key pair that is used only for deploys:
+CI logs in as a dedicated `deploy` user. That user can write only to its own home folder and may run exactly one command as root: `/usr/local/sbin/foodike-activate`, which is `remote-deploy.sh` installed root-owned by the setup script. A leaked deploy key therefore can't give anyone root on the server. Create a key used only for this, then re-run the setup script with it:
 
 ```bash
-ssh-keygen -t ed25519 -N '' -C foodike-deploy -f foodike_deploy
-ssh-copy-id -i foodike_deploy.pub ubuntu@<server>
+ssh-keygen -t ed25519 -N '' -C foodike-github-deploy -f foodike_deploy
+scp -r deploy ubuntu@<server>:~/foodike-setup
+ssh ubuntu@<server> "sudo DEPLOY_PUBKEY='$(cat foodike_deploy.pub)' bash ~/foodike-setup/setup-server.sh"
 ssh-keyscan <server>                       # output goes in DEPLOY_KNOWN_HOSTS
 ```
 
-The deploy user needs passwordless `sudo`, which the default `ubuntu` user on Oracle images has. In GitHub, go to **Settings → Secrets and variables → Actions** and add:
+In GitHub, go to **Settings → Secrets and variables → Actions** and add:
 
 | Secret | Value |
 |---|---|
 | `DEPLOY_HOST` | server IP or hostname |
-| `DEPLOY_USER` | `ubuntu` |
-| `DEPLOY_SSH_KEY` | contents of `foodike_deploy` (the private key) |
-| `DEPLOY_KNOWN_HOSTS` | output of `ssh-keyscan <server>` (recommended) |
+| `DEPLOY_USER` | `deploy` |
+| `DEPLOY_SSH_KEY` | contents of `foodike_deploy` (the private key); delete your local copy afterwards |
+| `DEPLOY_KNOWN_HOSTS` | output of `ssh-keyscan <server>`; check the fingerprints against `ssh-keygen -lf /etc/ssh/ssh_host_*_key.pub` on the server |
+
+**If you change `remote-deploy.sh`:** the server runs its root-owned copy, so re-run `setup-server.sh` to install the new version. CI can't replace that copy.
 
 Optionally, add a repository **variable** `PUBLIC_URL` if the site isn't `https://foodike.gautamhz.com`.
 

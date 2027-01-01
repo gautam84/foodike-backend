@@ -4,8 +4,10 @@ foodike.gautamhz.com {
 	encode zstd gzip
 
 	# Prometheus metrics stay private: scrape them on the server at http://127.0.0.1:8080/metrics.
-	@metrics path /metrics
-	respond @metrics 404
+	# (Must be its own handle block: Caddy runs handle blocks before a top-level respond.)
+	handle /metrics {
+		respond 404
+	}
 
 	# Uploaded images are served straight from disk (STORAGE_PROVIDER=local).
 	handle_path /media/* {

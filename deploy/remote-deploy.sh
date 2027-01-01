@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# Activates an uploaded release on the server. Run by the deploy workflow as:
-#   sudo bash ~/foodike-deploy/remote-deploy.sh <git-sha> <uploaded-jar>
-# It moves the uploaded jar into /opt/foodike/releases, points
-# /opt/foodike/app.jar at it, restarts the service and rolls back if it doesn't come up healthy.
+# Activates an uploaded release. setup-server.sh installs this file as the root-owned
+# /usr/local/sbin/foodike-activate, which the `deploy` user may run with sudo and nothing else.
+# The deploy workflow uploads ~/foodike-deploy/foodike-<sha>.jar and then runs:
+#   sudo /usr/local/sbin/foodike-activate <git-sha>
+# It moves the jar into /opt/foodike/releases, points /opt/foodike/app.jar at it, restarts the
+# service and rolls back if the new release doesn't pass its readiness check.
 set -euo pipefail
 
-SHA="${1:?usage: remote-deploy.sh <git-sha> <uploaded-jar>}"
-UPLOADED="${2:?usage: remote-deploy.sh <git-sha> <uploaded-jar>}"
+SHA="${1:?usage: foodike-activate <git-sha>}"
+[[ "$SHA" =~ ^[0-9a-f]{7,40}$ ]] || { echo "Not a git sha: $SHA" >&2; exit 2; }
+DEPLOY_HOME="$(getent passwd "${SUDO_USER:-deploy}" | cut -d: -f6)"
+UPLOADED="$DEPLOY_HOME/foodike-deploy/foodike-${SHA}.jar"
 APP_DIR=/opt/foodike
 RELEASES="$APP_DIR/releases"
 RELEASE="$RELEASES/foodike-${SHA}.jar"

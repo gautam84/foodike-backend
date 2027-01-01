@@ -64,15 +64,14 @@ jobs:
           printf 'Host target\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  ServerAliveInterval 15\n' \
             "$DEPLOY_HOST" "$DEPLOY_USER" > ~/.ssh/config
 
-      # Staged in the deploy user's home rather than /tmp, where other users could plant files.
+      # The deploy user can only write to its home and run the root-owned activation script.
       - name: Upload release
         run: |
           ssh target 'mkdir -p ~/foodike-deploy && chmod 700 ~/foodike-deploy'
           scp app/build/libs/foodike.jar "target:foodike-deploy/foodike-${GITHUB_SHA}.jar"
-          scp deploy/remote-deploy.sh "target:foodike-deploy/remote-deploy.sh"
 
       - name: Activate release
-        run: ssh target "sudo bash \$HOME/foodike-deploy/remote-deploy.sh ${GITHUB_SHA} \$HOME/foodike-deploy/foodike-${GITHUB_SHA}.jar"
+        run: ssh target "sudo /usr/local/sbin/foodike-activate ${GITHUB_SHA}"
 
       - name: Check public health
         run: |

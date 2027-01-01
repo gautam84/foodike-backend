@@ -62,6 +62,22 @@ else
   echo "    no release yet; the first deploy will start the service"
 fi
 
+echo "==> Deploy user (used by GitHub Actions)"
+# Can upload to its home and run exactly one command as root: the activation script.
+id deploy >/dev/null 2>&1 || useradd --create-home --shell /bin/bash deploy
+install -o root -g root -m 0755 "$HERE/remote-deploy.sh" /usr/local/sbin/foodike-activate
+printf 'deploy ALL=(root) NOPASSWD: /usr/local/sbin/foodike-activate\n' > /etc/sudoers.d/foodike-deploy
+chmod 0440 /etc/sudoers.d/foodike-deploy
+visudo -cf /etc/sudoers.d/foodike-deploy >/dev/null
+install -d -o deploy -g deploy -m 0700 /home/deploy/.ssh
+touch /home/deploy/.ssh/authorized_keys
+chown deploy:deploy /home/deploy/.ssh/authorized_keys
+chmod 0600 /home/deploy/.ssh/authorized_keys
+if [ -n "${DEPLOY_PUBKEY:-}" ] && ! grep -qF "$DEPLOY_PUBKEY" /home/deploy/.ssh/authorized_keys; then
+  printf '%s\n' "$DEPLOY_PUBKEY" >> /home/deploy/.ssh/authorized_keys
+  echo "    added deploy key"
+fi
+
 echo "==> Nightly database backup"
 install -d -o postgres -g postgres -m 0750 /var/backups/foodike
 cat > /etc/cron.daily/foodike-backup <<'CRON'
