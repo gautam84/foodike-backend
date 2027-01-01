@@ -8,8 +8,8 @@ import com.example.foodike.order.domain.model.OrderStatus
 import com.example.foodike.order.domain.port.OrderPage
 import com.example.foodike.order.domain.port.OrderRepository
 import com.example.foodike.persistence.dbQuery
-import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.Query
+import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.andWhere
