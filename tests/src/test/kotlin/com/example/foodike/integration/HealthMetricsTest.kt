@@ -25,4 +25,15 @@ class HealthMetricsTest {
         assertEquals(HttpStatusCode.OK, metrics.status)
         assertTrue(metrics.bodyAsText().contains("ktor_http_server_requests"), metrics.bodyAsText().take(500))
     }
+
+    @Test
+    fun swaggerServesTheFullApiSpec() = foodikeTest {
+        assertEquals(HttpStatusCode.OK, client.get("/docs").status)
+        val spec = client.get("/docs/documentation.yaml")
+        assertEquals(HttpStatusCode.OK, spec.status)
+        val text = spec.bodyAsText()
+        listOf("/api/v1/orders", "/api/v1/track/{orderId}/live", "/api/v1/admin/users", "/api/v1/notifications/devices").forEach {
+            assertTrue(text.contains(it), "spec is missing $it")
+        }
+    }
 }

@@ -19,7 +19,8 @@ import java.io.File
 
 fun Application.configureRouting() {
     routing {
-        swaggerUI(path = "auth/docs", swaggerFile = "openapi/documentation.yaml")
+        swaggerUI(path = "docs", swaggerFile = "openapi/documentation.yaml")
+        swaggerUI(path = "auth/docs", swaggerFile = "openapi/documentation.yaml") // old path, kept for existing links
 
         get("/") {
             call.respond(mapOf("name" to "foodike-backend", "architecture" to "modular-monolith"))
