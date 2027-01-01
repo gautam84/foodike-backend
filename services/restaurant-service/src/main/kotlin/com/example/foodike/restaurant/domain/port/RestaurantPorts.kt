@@ -12,6 +12,10 @@ data class RestaurantFilter(
     val cuisine: String? = null,
     val city: String? = null,
     val enabled: Boolean? = null,
+    /** When set (with [lng] and [radiusKm]) results are limited to the radius and ordered nearest first. */
+    val lat: Double? = null,
+    val lng: Double? = null,
+    val radiusKm: Double? = null,
 )
 
 data class RestaurantPage(

@@ -74,8 +74,22 @@ class RestaurantService(
         return restaurantRepository.update(current.copy(imageUrl = url, updatedAt = Instant.now(clock)))
     }
 
-    suspend fun search(filter: RestaurantFilter, page: PageRequest): RestaurantPage =
-        restaurantRepository.search(filter, normalizePage(page))
+    suspend fun search(filter: RestaurantFilter, page: PageRequest): RestaurantPage {
+        validateGeo(filter)
+        return restaurantRepository.search(filter, normalizePage(page))
+    }
+
+    private fun validateGeo(filter: RestaurantFilter) {
+        val errors = mutableMapOf<String, String>()
+        if ((filter.lat == null) != (filter.lng == null)) errors["lat"] = "lat and lng must be given together"
+        filter.lat?.let { if (it !in -90.0..90.0) errors["lat"] = "Must be between -90 and 90" }
+        filter.lng?.let { if (it !in -180.0..180.0) errors["lng"] = "Must be between -180 and 180" }
+        filter.radiusKm?.let {
+            if (filter.lat == null) errors["radiusKm"] = "radiusKm needs lat and lng"
+            if (it <= 0.0 || it > MAX_NEARBY_RADIUS_KM) errors["radiusKm"] = "Must be between 0 and $MAX_NEARBY_RADIUS_KM"
+        }
+        if (errors.isNotEmpty()) throw ValidationException("Invalid location filter", errors)
+    }
 
     suspend fun get(id: String): Restaurant =
         restaurantRepository.findById(id) ?: throw NotFoundException("Restaurant not found")

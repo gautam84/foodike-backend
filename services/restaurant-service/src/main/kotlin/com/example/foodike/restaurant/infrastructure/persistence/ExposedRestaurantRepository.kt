@@ -8,13 +8,25 @@ import com.example.foodike.restaurant.domain.model.RestaurantHour
 import com.example.foodike.restaurant.domain.port.RestaurantFilter
 import com.example.foodike.restaurant.domain.port.RestaurantPage
 import com.example.foodike.restaurant.domain.port.RestaurantRepository
+import com.example.foodike.restaurant.domain.service.DEFAULT_NEARBY_RADIUS_KM
+import com.example.foodike.restaurant.domain.service.EARTH_RADIUS_KM
 import java.time.Instant
+import kotlin.math.cos
+import org.jetbrains.exposed.sql.DoubleColumnType
+import org.jetbrains.exposed.sql.Expression
+import org.jetbrains.exposed.sql.LessEqOp
+import org.jetbrains.exposed.sql.QueryBuilder
+import org.jetbrains.exposed.sql.QueryParameter
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.greaterEq
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.isNotNull
+import org.jetbrains.exposed.sql.SqlExpressionBuilder.lessEq
 import org.jetbrains.exposed.sql.Op
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SortOrder
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.eq
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.like
 import org.jetbrains.exposed.sql.and
+import org.jetbrains.exposed.sql.append
 import org.jetbrains.exposed.sql.avg
 import org.jetbrains.exposed.sql.count
 import org.jetbrains.exposed.sql.deleteWhere
@@ -55,13 +67,19 @@ class ExposedRestaurantRepository : RestaurantRepository {
 
     override suspend fun search(filter: RestaurantFilter, page: PageRequest): RestaurantPage =
         dbQuery {
-            val predicate = buildPredicate(filter)
+            val geo = filter.geoQuery()
+            val predicate = buildPredicate(filter).let { base -> geo?.let { base and it.predicate() } ?: base }
             val total = RestaurantsTable.selectAll().where { predicate }.count()
             val offset = ((page.page - 1).coerceAtLeast(0).toLong()) * page.size
+            val ordering = if (geo != null) {
+                arrayOf(geo.squaredDistance() to SortOrder.ASC, RestaurantsTable.name to SortOrder.ASC)
+            } else {
+                arrayOf(RestaurantsTable.rating to SortOrder.DESC, RestaurantsTable.name to SortOrder.ASC)
+            }
             val items = RestaurantsTable
                 .selectAll()
                 .where { predicate }
-                .orderBy(RestaurantsTable.rating to SortOrder.DESC, RestaurantsTable.name to SortOrder.ASC)
+                .orderBy(*ordering)
                 .limit(page.size)
                 .offset(offset)
                 .map { it.toRestaurant() }
@@ -131,6 +149,43 @@ class ExposedRestaurantRepository : RestaurantRepository {
         return predicate
     }
 }
+
+/**
+ * Radius search without PostGIS. A lat/lng bounding box lets the (latitude, longitude) index prune
+ * rows; an equirectangular distance (accurate to well under 1% at city scale) then filters to the
+ * circle and orders results. It is plain arithmetic, so it runs on PostgreSQL and H2 alike.
+ */
+private class GeoQuery(val lat: Double, val lng: Double, val radiusKm: Double) {
+    private val kmPerDegree = Math.PI * EARTH_RADIUS_KM / 180.0
+    private val cosLat = cos(Math.toRadians(lat)).coerceAtLeast(0.01)
+    private val latDelta = radiusKm / kmPerDegree
+    private val lngDelta = radiusKm / (kmPerDegree * cosLat)
+
+    fun predicate(): Op<Boolean> =
+        RestaurantsTable.latitude.isNotNull() and RestaurantsTable.longitude.isNotNull() and
+            (RestaurantsTable.latitude greaterEq (lat - latDelta)) and (RestaurantsTable.latitude lessEq (lat + latDelta)) and
+            (RestaurantsTable.longitude greaterEq (lng - lngDelta)) and (RestaurantsTable.longitude lessEq (lng + lngDelta)) and
+            LessEqOp(squaredDistance(), doubleParam(latDelta * latDelta))
+
+    /** (Δlat)² + (Δlng·cos lat)², in squared degrees of latitude. */
+    fun squaredDistance(): Expression<Double> = object : Expression<Double>() {
+        override fun toQueryBuilder(queryBuilder: QueryBuilder) {
+            queryBuilder {
+                append("((", RestaurantsTable.latitude, " - ", doubleParam(lat), ") * (", RestaurantsTable.latitude, " - ", doubleParam(lat), ")")
+                append(" + ((", RestaurantsTable.longitude, " - ", doubleParam(lng), ") * ", doubleParam(cosLat), ")")
+                append(" * ((", RestaurantsTable.longitude, " - ", doubleParam(lng), ") * ", doubleParam(cosLat), "))")
+            }
+        }
+    }
+}
+
+private fun RestaurantFilter.geoQuery(): GeoQuery? {
+    val lat = lat ?: return null
+    val lng = lng ?: return null
+    return GeoQuery(lat, lng, radiusKm ?: DEFAULT_NEARBY_RADIUS_KM)
+}
+
+private fun doubleParam(value: Double): Expression<Double> = QueryParameter(value, DoubleColumnType())
 
 private fun org.jetbrains.exposed.sql.statements.UpdateBuilder<*>.fromRestaurant(
     restaurant: Restaurant,

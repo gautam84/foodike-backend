@@ -1,6 +1,5 @@
 package com.example.foodike.integration
 
-import com.example.foodike.notification.infrastructure.persistence.DeviceTokensTable
 import com.example.foodike.persistence.DatabaseConfig
 import com.example.foodike.persistence.DatabaseFactory
 import com.example.foodike.persistence.runMigrations
@@ -16,9 +15,6 @@ import javax.sql.DataSource
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-
-/** Tables introduced by migrations after V1; keep in step with db/migration. */
-private val TABLES_ADDED_AFTER_BASELINE = listOf(DeviceTokensTable)
 
 class FlywayMigrationTest {
 
@@ -52,9 +48,14 @@ class FlywayMigrationTest {
     fun baselinesExistingSchema() {
         val dataSource = h2DataSource()
         val database = Database.connect(dataSource)
-        // A pre-Flyway database holds exactly the V1 tables; later migrations must still apply on top.
-        val preFlywayTables = AllTables - TABLES_ADDED_AFTER_BASELINE.toSet()
-        transaction(database) { SchemaUtils.create(*preFlywayTables.toTypedArray()) }
+        // A pre-Flyway database holds exactly the V1 schema (what SchemaUtils created back then), applied
+        // outside Flyway. Baselining must accept it and later migrations must still apply on top.
+        val v1 = checkNotNull(javaClass.classLoader.getResource("db/migration/V1__baseline.sql")).readText()
+        transaction(database) {
+            v1.lines().filterNot { it.trimStart().startsWith("--") }.joinToString("\n")
+                .split(';').map(String::trim).filter(String::isNotEmpty)
+                .forEach { statement -> exec(statement) }
+        }
 
         runMigrations(dataSource)
 

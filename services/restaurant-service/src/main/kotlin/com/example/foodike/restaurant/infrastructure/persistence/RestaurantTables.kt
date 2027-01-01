@@ -29,6 +29,10 @@ object RestaurantsTable : Table("restaurants") {
     val updatedAt = timestamp("updated_at")
 
     override val primaryKey = PrimaryKey(id)
+
+    init {
+        index("ix_restaurants_lat_lng", false, latitude, longitude)
+    }
 }
 
 object RestaurantHoursTable : Table("restaurant_hours") {
